@@ -7,37 +7,42 @@ from ...helpers import should_skip, truncate
 
 
 @register
-class FieldsetHasLegend(Rule):
-    """HM1130103C — <fieldset> must have <legend> as first child with text."""
+class OptgroupLabel(Rule):
+    """HM1130103C — <optgroup> needs unique non-empty label."""
 
     meta = RuleMeta(
         rule_id="HM1130103C",
         guideline="1.3.1",
         level=Level.A,
-        desc="表單控制元件需以欄位組<fieldset>組件來分群，並以說明<legend>組件來提供標題",
+        desc="在表單選擇<select>組件中，以選項分群<optgroup>組件來將選項<option>組件加以分群",
     )
 
     def _check(self, soup: BeautifulSoup, report: PageReport, *, html: str, url: str, ctx) -> None:
-        for f in soup.find_all("fieldset"):
-            if not isinstance(f, Tag) or should_skip(f):
+        for s in soup.find_all("select"):
+            if not isinstance(s, Tag) or should_skip(s):
                 continue
-            children = [c for c in f.find_all(recursive=False) if isinstance(c, Tag)]
-            if not children:
-                report.add(self._issue(
-                    message="fieldset元素具有結構性，請不要將其做為視覺效果的用途，以免影響螢幕報讀軟體的不必要的報讀結果。",
-                    snippet=truncate(str(f)),
-                ))
-                return
-            first = children[0]
-            if first.name and first.name.lower() != "legend":
-                report.add(self._issue(
-                    message="fieldset元素區塊內的第一個子元素應為legend元素。",
-                    snippet=truncate(str(f)),
-                ))
-                return
-            if not first.get_text(strip=True):
-                report.add(self._issue(
-                    message="以legend元素做為fieldset元素的群組標籤，其值不可以是空值。",
-                    snippet=truncate(str(first)),
-                ))
-                return
+            optgroups = s.find_all("optgroup")
+            if not optgroups:
+                continue
+            seen: set[str] = set()
+            for og in optgroups:
+                if not og.has_attr("label"):
+                    report.add(self._issue(
+                        message="使用optgroup元素群組選擇項，請提供該元素之label屬性幫助螢幕報讀軟體報讀。",
+                        snippet=truncate(str(og)),
+                    ))
+                    return
+                lbl = (og.get("label") or "").strip()
+                if not lbl:
+                    report.add(self._issue(
+                        message="optgroup元素中的label屬性不可以是空值或重複其他label屬性內容。",
+                        snippet=truncate(str(og)),
+                    ))
+                    return
+                if lbl in seen:
+                    report.add(self._issue(
+                        message="optgroup元素中的label屬性不可以是空值或重複其他label屬性內容。",
+                        snippet=truncate(str(og)),
+                    ))
+                    return
+                seen.add(lbl)

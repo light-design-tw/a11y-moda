@@ -164,3 +164,34 @@ def test_legacy_tls_drops_x509_strict():
     assert not (ctx.verify_flags & strict), "legacy context still carries VERIFY_X509_STRICT"
     assert ctx.verify_mode == ssl.CERT_REQUIRED, "legacy context must still verify certs"
     assert ctx.check_hostname is True, "legacy context must still check hostname"
+
+
+def test_rule_ids_exist_in_the_115_11_code_table():
+    """Every rule id must be a real 115.11 code, or a declared local extension.
+
+    Caught 2026-08-26: `HM1130103C_1` was not a code at all — it held the
+    <optgroup> check while the real HM1130103C held <fieldset>/<legend>, which
+    115.11 numbers HM1130105C. Citing an invented id in a report is worse than
+    missing the finding: it cannot be reconciled against the specification.
+    """
+    import json
+
+    table_path = _SRC.parents[2] / "docs" / "eval-codes-115.json"
+    if not table_path.exists():  # table lives outside the packaged tree
+        return
+    table = {x["code"] for x in json.loads(table_path.read_text(encoding="utf-8"))}
+
+    # Local extensions and codes 115.11 retired but we still surface. Each entry
+    # is a deliberate decision, not an oversight — keep this list short.
+    ALLOWED_EXTRA = {
+        "CS1110113E_V", "GN2140304E",              # our own visual-judgement variants
+        "H309204", "MT309203",                     # MODA-Taiwan AAA audit items
+        "XX3141099C", "XX3141099E",                # format-description codes, no SC
+        "CS2141005E", "GN1210101E", "GN1240301E",  # present in 110.07, retired in 115.11
+        "GN3120600", "HM1110108E", "HM1130108E",
+    }
+    unknown = {r.meta.rule_id for r in all_rules(Level.AAA)} - table - ALLOWED_EXTRA
+    assert not unknown, (
+        f"{len(unknown)} rule id(s) are neither a 115.11 code nor a declared "
+        f"extension: {sorted(unknown)}"
+    )

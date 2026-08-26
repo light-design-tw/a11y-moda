@@ -15,9 +15,9 @@ class PageHasLandmark(Rule):
 
     meta = RuleMeta(
         rule_id="AR3130600E",
-        guideline="1.3.1",
+        guideline="1.3.6",
         level=Level.AAA,
-        desc="使用ARIA標誌(landmark)或HTML5語意標籤標示網頁主要區塊",
+        desc="使用ARIA地標來識別網頁的區域",
         source="extension",
     )
 

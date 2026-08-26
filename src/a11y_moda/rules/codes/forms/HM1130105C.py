@@ -6,11 +6,10 @@ from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
 from ...helpers import should_skip, truncate
 
-# Sibling rules on the same SC: HM1130103C validates that any <fieldset> carries
-# a non-empty <legend>; HM1130103C_1 covers <optgroup> labels. This rule covers
-# the distinct obligation — related controls that form a group MUST be grouped
-# with <fieldset>+<legend> in the first place (WCAG H71). A same-name radio or
-# checkbox set of 2+ is the unambiguous "related group" signal.
+# 115.11 HM1130105C 涵蓋兩件事：相關控制元件要以 <fieldset> 分群，且該群組要以
+# <legend> 提供標題。兩者原本拆在 HM1130103C（legend 檢查）與本條（分群檢查），
+# 但 115.11 的 HM1130103C 是 <optgroup>，不是這件事 —— 2026-08-26 合併歸位。
+# <optgroup> 的部分現在由（重新編號後的）HM1130103C 負責。
 _GROUPING_TYPES = ("radio", "checkbox")
 
 
@@ -49,7 +48,7 @@ class GroupRelatedControlsInFieldset(Rule):
                 continue
             # Lenient on purpose: if any member already sits inside a <fieldset>
             # the author has grouped them — partial-wrapping ambiguity is left
-            # to HM1130103C (legend presence), not failed here.
+            # to the legend check below, not failed here.
             if any(self._in_fieldset(m) for m in members):
                 continue
             kind = "單選" if t == "radio" else "複選"
@@ -62,4 +61,37 @@ class GroupRelatedControlsInFieldset(Rule):
             ))
             ctx.state["HM1130105C_ok"] = False
             return
-        ctx.state["HM1130105C_ok"] = True
+        flagged = self._check_legend(soup, report, ctx=ctx)
+        ctx.state["HM1130105C_ok"] = not flagged
+
+    def _check_legend(self, soup: BeautifulSoup, report: PageReport, *, ctx) -> bool:
+        """115.11 HM1130105C 後半：分了群，那個群還要有標題。
+
+        原本掛在 HM1130103C 底下，但 115.11 的 HM1130103C 是 <optgroup> 分群，
+        不是這件事。2026-08-26 歸位。回傳 True 表示已回報問題。
+        """
+        for f in soup.find_all("fieldset"):
+            if not isinstance(f, Tag) or should_skip(f):
+                continue
+            children = [c for c in f.find_all(recursive=False) if isinstance(c, Tag)]
+            if not children:
+                report.add(self._issue(
+                    message="fieldset元素具有結構性，請不要將其做為視覺效果的用途，"
+                            "以免影響螢幕報讀軟體的不必要的報讀結果。",
+                    snippet=truncate(str(f)),
+                ))
+                return True
+            first = children[0]
+            if first.name and first.name.lower() != "legend":
+                report.add(self._issue(
+                    message="fieldset元素區塊內的第一個子元素應為legend元素。",
+                    snippet=truncate(str(f)),
+                ))
+                return True
+            if not first.get_text(strip=True):
+                report.add(self._issue(
+                    message="以legend元素做為fieldset元素的群組標籤，其值不可以是空值。",
+                    snippet=truncate(str(first)),
+                ))
+                return True
+        return False

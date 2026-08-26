@@ -86,7 +86,7 @@ All five stages share the **same `rule_id` namespace**. A `HM1110100C` answer fr
 
 ```bash
 # List
-a11y-moda rules list                                  # all 146 rules (compact MD)
+a11y-moda rules list                                  # all 145 rules (compact MD)
 a11y-moda rules list --level AAA --format json
 a11y-moda rules list --topic forms                    # by topic dir
 a11y-moda rules list --source extension               # E rules only
