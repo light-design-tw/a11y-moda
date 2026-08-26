@@ -16,6 +16,7 @@ from __future__ import annotations
 _NEW_IN_115 = frozenset({
     "CS2250800E",
     "CS3241200E",
+    "CS3241300E",
     "CS3241301E",
     "FA1130114E",
     "FA1130204E",

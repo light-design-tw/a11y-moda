@@ -156,10 +156,10 @@ CI integration:
 
 ## `rules` / `explain` — query MODA rule knowledge
 
-Knowledge service — exposes the rule registry as a CLI API for AI agents to **look up MODA rules before writing code**. All 145 rules are queryable.
+Knowledge service — exposes the rule registry as a CLI API for AI agents to **look up MODA rules before writing code**. All 146 rules are queryable.
 
 ```bash
-a11y-moda rules list                         # list all 145
+a11y-moda rules list                         # list all 146
 a11y-moda rules list --level AA              # filter by level
 a11y-moda rules list --topic forms           # filter by topic
 a11y-moda rules list --source extension      # freego (machine) / extension (E rules) / moda-tw (localisation)
@@ -257,10 +257,10 @@ a11y-moda init <ide> --force      # overwrite existing file
 
 ## Coverage highlights
 
-- **145** registered rules covering Freego's machine-checked C rules + extension E rules + MODA-Taiwan localisation rules (v0.4.4 added the `moda-tw` source tier; v0.5.0 added 13 WCAG 2.2 rules aligning with the *Website Accessibility Specification 115.11*)
+- **146** registered rules covering Freego's machine-checked C rules + extension E rules + MODA-Taiwan localisation rules (v0.4.4 added the `moda-tw` source tier; v0.5.0 added 13 WCAG 2.2 rules aligning with the *Website Accessibility Specification 115.11*)
 - **20 / 20** of MODA's AAA self-evaluation questions implemented (official tool: 0)
 - **70 %** of AAA self-eval rules run without any LLM/VLM call
-- **50** `lint`-eligible source-checkable rules (subset of 145)
+- **50** `lint`-eligible source-checkable rules (subset of 146)
 - `--freego-only` filters to just the official Freego machine checks (excludes both `extension` and `moda-tw` tiers)
 - `a11y-moda site` HEAD-probes `/sitemap` (and 3 variants) after `sitemap.xml` resolution, so the human-readable 網站導覽 page is reachable for the `MT309203` rule even when not listed in `sitemap.xml`
 - **v0.4.5**: `MT309203` now cross-checks the sitemap page's accesskey description table against actual element `aria-label` / title / hidden text — text mismatches → `fail` with per-key diff listing

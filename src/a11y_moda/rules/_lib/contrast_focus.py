@@ -26,3 +26,23 @@ def _contrast_issues(samples, normal_threshold: float, large_threshold: float):
 def _unmeasurable_samples(samples):
     return [s for s in samples if getattr(s, "unmeasurable", False)]
 
+
+
+def focus_ring_contrast(stop) -> float | None:
+    """Contrast between a focus indicator and the surface it is drawn on.
+
+    Returns None when it cannot be computed — a box-shadow-only indicator, a
+    gradient behind the ring, or an unparseable colour. The caller reports
+    those as caveat rather than guessing, the same way text contrast does.
+    """
+    from ...tools.contrast import composite_over, contrast_ratio, parse_css_color
+
+    ring = parse_css_color(getattr(stop, "outline_color", "") or "")
+    behind = parse_css_color(getattr(stop, "outline_against_bg", "") or "")
+    if not ring or not behind:
+        return None
+    if getattr(stop, "outline_width", 0) <= 0:
+        return None  # box-shadow-only; thickness rule already surfaces it
+    base = behind[:3]
+    solid_ring = composite_over(ring, base) if ring[3] < 1 else ring[:3]
+    return contrast_ratio(solid_ring, base)

@@ -156,10 +156,10 @@ CI 整合範例：
 
 ## `rules` / `explain` — 查 MODA 規則
 
-Knowledge service：把規則 metadata 暴露為 CLI API，給 AI agent 在**寫 code 之前**查 MODA 規範用。145 條規則全可查。
+Knowledge service：把規則 metadata 暴露為 CLI API，給 AI agent 在**寫 code 之前**查 MODA 規範用。146 條規則全可查。
 
 ```bash
-a11y-moda rules list                         # 列全部 145 條
+a11y-moda rules list                         # 列全部 146 條
 a11y-moda rules list --level AA              # 篩等級
 a11y-moda rules list --topic forms           # 篩主題
 a11y-moda rules list --source extension      # freego (機器) / extension (人工判斷) / moda-tw (在地化)
@@ -283,7 +283,7 @@ a11y-moda init <ide> --force      # 覆蓋既有檔案
 
 </details>
 
-> 套件總註冊規則數：**145** (涵蓋 Freego 的 C 類機器檢查 + 我們補的 E 類擴充規則 + MODA-Taiwan 在地化規則；v0.4.4 新增 `moda-tw` source 分類與 `H309204` / `MT309203` 兩條 AAA 標章常用稽核項)。AAA 自評只是子集；`lint` 涵蓋其中 50 條 source-checkable 規則。
+> 套件總註冊規則數：**146** (涵蓋 Freego 的 C 類機器檢查 + 我們補的 E 類擴充規則 + MODA-Taiwan 在地化規則；v0.4.4 新增 `moda-tw` source 分類與 `H309204` / `MT309203` 兩條 AAA 標章常用稽核項)。AAA 自評只是子集；`lint` 涵蓋其中 50 條 source-checkable 規則。
 
 ## MODA-Taiwan 在地化規則 (`source="moda-tw"`，since v0.4.4)
 
@@ -404,7 +404,7 @@ class MyRule(Rule):
 
 ## 專案狀態
 
-Pre-1.0。規則覆蓋率對齊 MODA 公布的規則集（含 v0.5.0 起的「網站無障礙規範 115.11」/ WCAG 2.2 對齊，共 145 條規則）；LLM 類規則需外部 LLM 接取。1.0 前輸出 schema 可能會變動。
+Pre-1.0。規則覆蓋率對齊 MODA 公布的規則集（含 v0.5.0 起的「網站無障礙規範 115.11」/ WCAG 2.2 對齊，共 146 條規則）；LLM 類規則需外部 LLM 接取。1.0 前輸出 schema 可能會變動。
 
 完整變更紀錄見 [CHANGELOG.md](./CHANGELOG.md)。
 
