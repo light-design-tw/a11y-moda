@@ -141,3 +141,26 @@ def test_version_matches_pyproject():
         "`pip install -e . --no-deps --force-reinstall` after a version bump."
     )
     assert declared in a11y_moda.USER_AGENT, f"User-Agent is stale: {a11y_moda.USER_AGENT}"
+
+
+def test_legacy_tls_drops_x509_strict():
+    """--legacy-tls must relax cert *encoding* strictness, not just the handshake.
+
+    Python 3.13 enables VERIFY_X509_STRICT by default. A CA certificate with no
+    Subject Key Identifier — common in older gov / enterprise PKI — then fails
+    with a bare "certificate verify failed". Before 2026-08-26 the legacy
+    context relaxed TLS version, ciphers and renegotiation but inherited the
+    strict flag, so --legacy-tls could not reach the infrastructure it exists
+    for. The chain and hostname are still verified.
+    """
+    import ssl
+
+    from a11y_moda._ssl import legacy_ssl_context
+
+    strict = getattr(ssl, "VERIFY_X509_STRICT", 0)
+    if not strict:  # Python < 3.13
+        return
+    ctx = legacy_ssl_context()
+    assert not (ctx.verify_flags & strict), "legacy context still carries VERIFY_X509_STRICT"
+    assert ctx.verify_mode == ssl.CERT_REQUIRED, "legacy context must still verify certs"
+    assert ctx.check_hostname is True, "legacy context must still check hostname"

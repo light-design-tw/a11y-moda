@@ -100,8 +100,26 @@ def fetch_static(url: str, *, timeout: float = 30.0, ua: str = _DEFAULT_UA, lega
         soup = BeautifulSoup(html, "lxml")
         return report, soup, html
     except Exception as e:
-        report.fetch_error = f"{type(e).__name__}: {e}"
+        report.fetch_error = _describe_fetch_error(e, legacy_tls=legacy_tls)
         return report, None, ""
+
+
+def _describe_fetch_error(exc: Exception, *, legacy_tls: bool) -> str:
+    """Attach the fix to TLS failures instead of leaving a bare OpenSSL string.
+
+    "certificate verify failed" alone sends people hunting for an expired cert
+    when the real cause is often Python 3.13's VERIFY_X509_STRICT rejecting a
+    chain that older tooling emitted without a Subject Key Identifier.
+    """
+    base = f"{type(exc).__name__}: {exc}"
+    if legacy_tls:
+        return base
+    text = str(exc).lower()
+    tls_markers = ("certificate verify failed", "ssl", "handshake",
+                   "unsafe legacy renegotiation")
+    if any(m in text for m in tls_markers):
+        return base + "  — 若對方是舊憑證 / 舊 TLS 基礎建設，改用 --legacy-tls 重試"
+    return base
 
 
 def fetch_with_page(page, url: str, *, timeout_ms: int = 30000,
