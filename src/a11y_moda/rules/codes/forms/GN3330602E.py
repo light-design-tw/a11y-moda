@@ -7,11 +7,13 @@ from ...base import Rule, RuleMeta, register
 from ...helpers import should_skip, truncate
 
 
-_SKIP_FORM_HINT_RE = re.compile(
-    r"search|login|signin|sign-in|signup|sign-up|register|subscribe|newsletter"
-    r"|搜尋|搜索|查詢|登入|登錄|註冊|訂閱",
-    re.IGNORECASE,
-)
+# 3.3.6 的條文是「在所有情況中」。舊版把範圍限縮成「法律、財務、個資等表單」
+# 並跳過搜尋 / 登入 / 訂閱 —— 那是 3.3.4 的條件，不是 3.3.6 的。限縮之後
+# 大量會送出使用者答覆的表單直接不檢查，等於假通過。
+#
+# 唯一保留的排除是單欄位搜尋框：只有一個輸入框、沒有東西可以「檢查與更正」，
+# 對它要求預覽步驟不合理。這是刻意的窄化，不是沿用舊的主題判斷。
+_SEARCH_ONLY_RE = re.compile(r"search|搜尋|搜索|查詢", re.IGNORECASE)
 
 
 @register
@@ -22,7 +24,7 @@ class SubmitConfirmationStep(Rule):
         rule_id="GN3330602E",
         guideline="3.3.6",
         level=Level.AAA,
-        desc="法律、財務、個資等表單於送出前應提供確認、預覽或可修改機會",
+        desc="在所有情況中，均提供使用者在送出答覆前加以檢查及更正的能力",
         source="extension",
     )
 
@@ -44,22 +46,25 @@ class SubmitConfirmationStep(Rule):
                     if t in ("hidden", "submit", "button", "reset", "image"):
                         continue
                     inputs.append(el)
-            if len(inputs) < 3:
+            if not inputs:
                 continue
-            blob = " ".join([
-                form.get("id") or "",
-                form.get("name") or "",
-                form.get("action") or "",
-                " ".join(form.get("class") or []),
-                form.get("aria-label") or "",
-            ])
-            if _SKIP_FORM_HINT_RE.search(blob):
-                continue
+            if len(inputs) == 1:
+                blob = " ".join([
+                    str(form.get("id") or ""), str(form.get("name") or ""),
+                    str(form.get("action") or ""),
+                    " ".join(str(c) for c in (form.get("class") or [])),
+                    str(form.get("aria-label") or ""),
+                    " ".join(str(i.get("type") or "") for i in inputs),
+                ])
+                if _SEARCH_ONLY_RE.search(blob):
+                    continue  # 單欄位搜尋框，沒有東西可以檢查更正
             ident = form.get("id") or form.get("name") or "(無 id)"
             report.add(self._issue(
-                message=f"表單 form#{ident} 有 {len(inputs)} 個輸入欄位，請人工確認送出前是否提供預覽／確認步驟。",
+                message=f"表單 form#{ident} 有 {len(inputs)} 個輸入欄位。"
+                        "本碼要求「在所有情況中」提供送出前檢查與更正的能力，"
+                        "工具無法從靜態內容確認是否有預覽／確認步驟，請人工走一次流程。",
                 snippet=truncate(str(form), 200),
-                status="info",
+                status="caveat",
             ))
             return True
         return False
@@ -68,13 +73,17 @@ class SubmitConfirmationStep(Rule):
         if not ctx.form_sims:
             return
         for s in ctx.form_sims:
-            if s.input_count < 3 or not s.has_required:
+            if s.input_count < 1:
+                continue
+            # 同一個豁免要套在兩條路徑上。只在靜態 DOM 那邊擋，modal 裡的
+            # 搜尋框照樣會被報 —— 2026-08-26 自家站就這樣誤報一次。
+            if s.input_count == 1 and _SEARCH_ONLY_RE.search(s.selector or ""):
                 continue
             report.add(self._issue(
                 message=(
-                    f"互動式表單 {s.selector} 有 {s.input_count} 個輸入欄位（modal 內，初始 DOM 不存在），"
-                    "請人工確認送出前是否提供預覽／確認步驟。"
+                    f"互動式表單 {s.selector} 有 {s.input_count} 個輸入欄位（modal 內，初始 DOM 不存在）。"
+                    "本碼要求「在所有情況中」提供送出前檢查與更正的能力，請人工走一次流程確認。"
                 ),
-                status="info",
+                status="caveat",
             ))
             return

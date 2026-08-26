@@ -17,6 +17,10 @@ class FormProbeResult:
     focus_after_submit_selector: str
     input_count: int = 0
     error: str = ""
+    # 115.11 GN2330300E 要求兩件事：文字描述指明未完成的必填欄位，以及跳到
+    # 出錯之處的機制。焦點跳轉只滿足後者，所以送出後還要看有沒有文字描述。
+    error_text_found: bool = False
+    error_text_sample: str = ""
 
 
 _FORM_SELECTORS_JS = r"""
@@ -47,6 +51,34 @@ _FORM_SELECTORS_JS = r"""
             inputCount: userInputs,
         };
     });
+}
+"""
+
+
+# 送出之後，頁面上有沒有「指明未完成必填欄位」的文字。瀏覽器原生的
+# validation bubble 不算 —— 它不進 DOM、螢幕報讀軟體讀不到、也不留在畫面上。
+_ERROR_TEXT_AFTER_SUBMIT_JS = r"""
+(formIndex) => {
+    const f = document.querySelectorAll('form')[formIndex];
+    if (!f) return { found: false, sample: '' };
+    const seen = [];
+    const push = (el) => {
+        if (!el) return;
+        const t = (el.innerText || el.textContent || '').trim();
+        if (t && t.length < 300) seen.push(t);
+    };
+    f.querySelectorAll('[role="alert"], [role="status"], [aria-live="polite"], [aria-live="assertive"], output')
+        .forEach(push);
+    f.querySelectorAll('[class*="error" i], [class*="invalid" i], [class*="help-block" i], [class*="field-error" i]')
+        .forEach(push);
+    // 欄位自己用 aria-describedby 指向的說明
+    f.querySelectorAll('[aria-invalid="true"]').forEach(el => {
+        (el.getAttribute('aria-describedby') || '').split(/\s+/).forEach(id => {
+            if (id) push(document.getElementById(id));
+        });
+    });
+    const text = seen.filter(Boolean).join(' | ').slice(0, 200);
+    return { found: text.length > 0, sample: text };
 }
 """
 
@@ -266,6 +298,10 @@ def probe_forms_from_page(page, original_url: str, *, max_forms: int = 5,
             """)
             page.wait_for_timeout(300)
             focus = page.evaluate(_FOCUS_AFTER_JS) or {}
+            try:
+                err = page.evaluate(_ERROR_TEXT_AFTER_SUBMIT_JS, idx) or {}
+            except Exception:
+                err = {}
             out.append(FormProbeResult(
                 index=idx,
                 selector=selector,
@@ -274,6 +310,8 @@ def probe_forms_from_page(page, original_url: str, *, max_forms: int = 5,
                 error_focus_jumped=bool(focus.get("isInvalidRequired")),
                 focus_after_submit_tag=focus.get("tag", ""),
                 focus_after_submit_selector=focus.get("selector", ""),
+                error_text_found=bool(err.get("found")),
+                error_text_sample=(err.get("sample") or "")[:200],
                 input_count=input_count,
             ))
         except Exception as e:
