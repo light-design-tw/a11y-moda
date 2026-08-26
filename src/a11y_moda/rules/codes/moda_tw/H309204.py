@@ -24,6 +24,7 @@ from __future__ import annotations
 from bs4 import BeautifulSoup
 from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
+from ...base import SPEC_LOCAL
 from ...helpers import truncate
 
 
@@ -40,6 +41,7 @@ class AccesskeyShortcut(Rule):
             "U=右上、C=中央、H=主標題、N=搜尋、S=側邊、Z=頁尾。"
         ),
         source="moda-tw",
+        spec=SPEC_LOCAL,  # 非 MODA 公布碼，自訂稽核項
     )
 
     def _check(self, soup: BeautifulSoup, report: PageReport, *, html: str, url: str, ctx) -> None:

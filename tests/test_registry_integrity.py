@@ -195,3 +195,28 @@ def test_rule_ids_exist_in_the_115_11_code_table():
         f"{len(unknown)} rule id(s) are neither a 115.11 code nor a declared "
         f"extension: {sorted(unknown)}"
     )
+
+
+def test_new_in_115_matches_the_tables():
+    """The baked-in "new in 115.11" set must match a fresh diff of the tables.
+
+    Reports use it to tell users which findings only start counting on
+    2026-11-30. A rule added later would silently miss that column.
+    """
+    import json
+
+    from a11y_moda._spec_tables import codes_only_in_115
+
+    docs = _SRC.parents[2] / "docs"
+    old_p, new_p = docs / "eval-codes.json", docs / "eval-codes-115.json"
+    if not (old_p.exists() and new_p.exists()):  # tables are reference material
+        return
+    old = {x["code"] for x in json.loads(old_p.read_text(encoding="utf-8"))}
+    new = {x["code"] for x in json.loads(new_p.read_text(encoding="utf-8"))}
+    mine = {r.meta.rule_id for r in all_rules(Level.AAA)}
+    expected = (mine & new) - old
+    assert codes_only_in_115() == expected, (
+        "_spec_tables._NEW_IN_115 is stale.\n"
+        f"  missing: {sorted(expected - codes_only_in_115())}\n"
+        f"  extra:   {sorted(codes_only_in_115() - expected)}"
+    )

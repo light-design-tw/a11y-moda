@@ -12,6 +12,7 @@
 
 ## Contents
 
+- [Judgement baseline (the 115.11 changeover)](#judgement-baseline-the-11511-changeover)
 - [Why](#why)
 - [Install](#install)
 - [30-second tour](#30-second-tour)
@@ -22,6 +23,44 @@
 - [AI agent integration](#ai-agent-integration)
 - [Coverage highlights](#coverage-highlights)
 - [License](#license)
+
+
+### Judgement baseline (the 115.11 changeover)
+
+MODA's *Website Accessibility Specification* 115.11 applies from **2026-11-30**,
+replacing 110.07. During the changeover "how many did I fail" has two answers,
+so every report carries **both baselines**, plus what the switch changes:
+
+```
+判定基準
+  115.11 (from 2026-11-30)  (primary)   15 fail · 27 info · 6 caveat  (16 codes)
+  110.07 (current, to 2026-11-29)       18 fail · 27 info · 6 caveat  (17 codes)
+
+換版影響
+  No longer applicable from 2026-11-30: GN1210101E ×3
+```
+
+For a single-version report (a certification submission, say), use `--spec`:
+
+```bash
+a11y-moda site <URL> --spec 115.11   # only codes 115.11 publishes
+a11y-moda site <URL> --spec 110.07   # current version; drops what 115.11 added
+a11y-moda site <URL>                 # default: both
+```
+
+**Scanning is identical either way — `--spec` filters the report only**, so
+switching baselines never needs a re-scan.
+
+| Category | Rules | Counted toward |
+|---|---|---|
+| Published by 115.11 | 135 | 115.11; those shared with 110.07 count there too |
+| Published by 110.07, retired by 115.11 | 4 | 110.07 only |
+| Local audit items (not MODA codes) | 6 | **Neither** — reported separately |
+
+Local items (`H309204`, `MT309203`, …) stay out of the compliance totals on
+purpose: mixing them in makes the number impossible to reconcile against the
+specification. Every JSON issue carries a `spec` field, and `spec_baselines`
+sits alongside `site_summary`.
 
 ## Why
 

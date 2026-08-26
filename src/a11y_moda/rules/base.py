@@ -6,7 +6,12 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
-from ..models import Issue, Level, PageReport
+from ..models import (  # noqa: F401  — re-exported for rule modules
+    Issue, Level, PageReport,
+    SPEC_CURRENT, SPEC_LEGACY, SPEC_LOCAL, SPEC_SWITCH_DATE,
+)
+
+
 
 
 @dataclass
@@ -25,6 +30,15 @@ class RuleMeta:
     # the violation, only suggest review. The scan runner ignores this flag
     # (it has Playwright + computed style and can fail authoritatively).
     runtime_authoritative: bool = False
+    # Which MODA specification version publishes this code.
+    #   "115.11" — current table, applies from 2026-11-30 (the default)
+    #   "110.07" — published in the old table and removed by 115.11; still
+    #              audited today, but the id stops existing on 2026-11-30
+    #   "local"  — our own audit item, not a published MODA code. Never
+    #              counted toward either version's compliance total.
+    # Reports show both versions side by side so a single scan answers both
+    # "how am I now" and "how will I be after the switch".
+    spec: str = SPEC_CURRENT
 
 
 @dataclass
@@ -87,6 +101,7 @@ class Rule(ABC):
             guideline=self.meta.guideline,
             level=self.meta.level,
             desc=self.meta.desc,
+            spec=self.meta.spec,
             message=message,
             snippet=snippet[:300],
             status=status,

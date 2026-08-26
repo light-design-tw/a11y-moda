@@ -5,7 +5,7 @@ from datetime import datetime
 
 from ..models import PageReport, ScanReport
 from ._aggregate import aggregate_by_rule, aggregate_by_wcag
-from ._common import STATUS_COLOR, site_totals
+from ._common import STATUS_COLOR, site_totals, spec_lines, spec_switch_lines
 
 
 def _badge(status: str) -> str:
@@ -99,6 +99,20 @@ _HTML_TEMPLATE = """<!doctype html>
   <span class="summary-card" style="background:#fff0e0;color:#ed6c02">caveat<strong>{site_caveat}</strong></span>
 </div>
 
+<h2>判定基準</h2>
+<p class="small">MODA 規範換版期間，「幾條不過」有兩個答案。本報告一次給兩個基準；
+自訂稽核項不計入任一基準，因為它們不是 MODA 公布的檢測碼。</p>
+<table>
+  <thead><tr><th>基準</th><th>結果</th></tr></thead>
+  <tbody>
+{spec_rows_html}
+  </tbody>
+</table>
+<h3>換版影響</h3>
+<ul>
+{spec_switch_html}
+</ul>
+
 <div class="tabs">
   <button class="tab-btn active" data-tab="rule">By rule</button>
   <button class="tab-btn" data-tab="wcag">By WCAG guideline</button>
@@ -189,7 +203,14 @@ def _html_by_url(scan: ScanReport) -> str:
 
 def scan_to_html(scan: ScanReport, *, title: str = "Accessibility Scan Report") -> str:
     site = site_totals(scan)
+    spec_rows_html = "\n".join(
+        f"    <tr><td>{html.escape(label)}</td><td>{html.escape(detail)}</td></tr>"
+        for label, detail in spec_lines(scan))
+    spec_switch_html = "\n".join(
+        f"  <li>{html.escape(line)}</li>" for line in spec_switch_lines(scan))
     return _HTML_TEMPLATE.format(
+        spec_rows_html=spec_rows_html,
+        spec_switch_html=spec_switch_html,
         title_html=html.escape(title),
         now=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         pages_count=len(scan.pages),

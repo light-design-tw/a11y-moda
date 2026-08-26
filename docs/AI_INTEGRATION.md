@@ -790,3 +790,26 @@ If you (the AI agent) encounter ambiguous behavior, please file an issue tagged 
 https://github.com/light-design-tw/a11y-moda/issues
 
 Include: the prompt that produced the wrong invocation, the JSON output if any, and the expected behavior.
+
+
+## Judgement baseline (115.11 changeover)
+
+MODA specification 115.11 applies from 2026-11-30 and replaces 110.07. Reports
+carry both baselines so one scan answers both "how am I now" and "how will I be
+after the switch".
+
+```
+site_summary            overall counts, all codes
+spec_baselines
+  baselines["115.11"]   codes 115.11 publishes            (primary)
+  baselines["110.07"]   current version, until 2026-11-29
+  baselines["local"]    our own audit items, in neither version's total
+  switch_impact.retired codes that stop existing on 2026-11-30
+  switch_impact.added   codes that start applying on 2026-11-30
+```
+
+Every issue carries a `spec` field: `115.11`, `110.07` or `local`.
+
+When quoting a number, name the baseline it came from. `--spec 115.11` /
+`--spec 110.07` narrow the report to one version; scanning is unchanged, so
+switching does not require a re-scan.

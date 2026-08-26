@@ -170,6 +170,34 @@ Apply each row independently.
 | Production scan, be polite | `--rps 1 --delay 0.5` |
 | Site mode page cap (default 30) | `--max-pages N` |
 | Fetch failed with any TLS / certificate error | `--legacy-tls` (see below) |
+| User asks for one specification version only | `--spec 115.11` or `--spec 110.07` (see below) |
+
+### Reporting the judgement baseline
+
+MODA replaces specification 110.07 with 115.11 on **2026-11-30**, so during the
+changeover "how many did I fail" has two answers. Every scan reports both:
+
+```
+spec_baselines.baselines["115.11"]   codes 115.11 publishes            (primary)
+spec_baselines.baselines["110.07"]   current version, to 2026-11-29
+spec_baselines.baselines["local"]    our own audit items, neither version
+spec_baselines.switch_impact         what appears / disappears on 2026-11-30
+```
+
+**Always state which baseline a number came from.** "15 fail" alone is not
+answerable — the same scan is 18 under the other version.
+
+Lead with 115.11: it is where every site ends up. Mention 110.07 when it
+differs, and always surface `switch_impact` — "what changes on 2026-11-30" is
+usually the question behind the question.
+
+`baselines["local"]` counts codes MODA does not publish (`H309204`,
+`MT309203`, …). Never fold them into a compliance total; report them on their
+own line.
+
+Add `--spec` only when the user wants a single-version report, typically for a
+certification submission. Scanning is identical either way — the flag filters
+the report — so a baseline change never needs a re-scan.
 
 ### When to use `--legacy-tls`
 

@@ -4,6 +4,7 @@ Lint can't judge video content; just surfaces info when video elements
 or known video-host iframes are present.
 """
 from __future__ import annotations
+from ...base import SPEC_LOCAL
 from typing import Iterable
 
 from ....models import Level
@@ -27,6 +28,7 @@ class VideoSignLanguageLint(LintRule):
         level=Level.AAA,
         desc="頁面含影片 — 請人工確認對白旁白是否提供手語翻譯",
         source="extension",
+        spec=SPEC_LOCAL,  # 非 MODA 公布碼，自訂稽核項
     )
 
     def _check(self, parsed) -> Iterable[LintIssue]:

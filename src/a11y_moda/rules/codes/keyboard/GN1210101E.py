@@ -3,6 +3,7 @@ from __future__ import annotations
 from bs4 import BeautifulSoup, Tag
 from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
+from ...base import SPEC_LEGACY
 from ...helpers import should_skip, truncate
 
 
@@ -31,6 +32,7 @@ class KeyboardReachable(Rule):
         level=Level.A,
         desc="所有可操作的功能、連結、控制元件均應能由鍵盤操作（Tab 可達）",
         source="extension",
+        spec=SPEC_LEGACY,  # 110.07 碼，115.11 已移除
     )
 
     def _check(self, soup: BeautifulSoup, report: PageReport, *, html: str, url: str, ctx) -> None:

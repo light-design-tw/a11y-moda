@@ -64,6 +64,12 @@ Same loop but additionally:
 - Diff `by_rule.<rule_id>.pages_affected` lists (which pages newly affected vs newly clean)
 - Per-page: same single-page diff method
 
+### Comparing across the specification changeover
+
+Diff runs under the same `--spec`. A baseline captured with the default (both)
+and an after-run captured with `--spec 115.11` will show retired codes as
+"fixed" when nothing was fixed — the codes were filtered out.
+
 ### Baseline naming convention
 
 Use stable suffixes: `-baseline.json` for first capture, `-after.json` / `-after2.json` etc for iterations. Makes manual review obvious.

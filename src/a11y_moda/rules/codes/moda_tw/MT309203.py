@@ -28,6 +28,7 @@ import re
 from bs4 import BeautifulSoup
 from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
+from ...base import SPEC_LOCAL
 
 
 _SITEMAP_URL_RE = re.compile(r"/(sitemap|site-map|網站導覽|網站地圖)/?$", re.IGNORECASE)
@@ -99,6 +100,7 @@ class SitemapKeyboardDoc(Rule):
             "操作說明 (Shift+Alt+key)。MODA AAA 在地稽核慣例，無對應 WCAG SC。"
         ),
         source="moda-tw",
+        spec=SPEC_LOCAL,  # 非 MODA 公布碼，自訂稽核項
     )
 
     def _check(self, soup: BeautifulSoup, report: PageReport, *, html: str, url: str, ctx) -> None:

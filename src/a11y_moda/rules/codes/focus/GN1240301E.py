@@ -3,6 +3,7 @@ from __future__ import annotations
 from bs4 import BeautifulSoup
 from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
+from ...base import SPEC_LEGACY
 
 
 @register
@@ -15,6 +16,7 @@ class TabOrderHasFocusables(Rule):
         level=Level.A,
         desc="在鏈結、表單控制元件、物件間建立合乎邏輯的跳位順序",
         source="extension",
+        spec=SPEC_LEGACY,  # 110.07 碼，115.11 已移除
     )
 
     def _check(self, soup: BeautifulSoup, report: PageReport, *, html: str, url: str, ctx) -> None:

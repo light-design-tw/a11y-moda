@@ -34,3 +34,44 @@ def site_totals(scan: ScanReport) -> dict:
             elif i.status == "caveat":
                 caveat += 1
     return {"fail": fail, "info": info, "caveat": caveat}
+
+
+def spec_lines(scan) -> list[tuple[str, str]]:
+    """判定基準區塊的內容，(標籤, 說明) 成對回傳。
+
+    一份無障礙報告沒寫依據哪一版規範，本身就不合格 —— 尤其在換版期間，
+    「幾條不過」有兩個答案。渲染層拿這份資料鋪成表格或清單。
+    """
+    from ._aggregate import spec_baselines
+    b = spec_baselines(scan)
+    base = b["baselines"]
+    out: list[tuple[str, str]] = []
+    for key in ("115.11", "110.07"):
+        d = base[key]
+        mark = "（主）" if key == b["headline"] else ""
+        out.append((f'{d["label"]}{mark}',
+                    f'🔴 {d["fail"]} fail · 🟡 {d["info"]} info · ⚠️ {d["caveat"]} caveat'
+                    f'（涵蓋 {d["rules"]} 條檢測碼）'))
+    loc = base["local"]
+    if loc["rules"]:
+        out.append((loc["label"],
+                    f'🔴 {loc["fail"]} fail · 🟡 {loc["info"]} info · ⚠️ {loc["caveat"]} caveat'
+                    f'（{loc["rules"]} 條，不計入任一基準）'))
+    return out
+
+
+def spec_switch_lines(scan) -> list[str]:
+    """2026-11-30 換版對這次掃描結果的具體影響。"""
+    from ._aggregate import spec_baselines
+    b = spec_baselines(scan)
+    imp = b["switch_impact"]
+    out: list[str] = []
+    if imp["retired"]:
+        items = " · ".join(f'{r["rule_id"]} ×{r["count"]}' for r in imp["retired"])
+        out.append(f'{b["switch_date"]} 起不再適用：{items}')
+    if imp["added"]:
+        items = " · ".join(f'{r["rule_id"]} ×{r["count"]}' for r in imp["added"])
+        out.append(f'{b["switch_date"]} 起才適用：{items}')
+    if not out:
+        out.append(f'{b["switch_date"]} 換版不影響本次結果。')
+    return out

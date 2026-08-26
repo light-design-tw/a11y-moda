@@ -106,6 +106,30 @@ def _enforce_url_safety(url: str, *, allow_private: bool, allow_file: bool = Fal
         raise click.UsageError(f"refused unsafe URL: {url!r}. " + " ".join(hints))
 
 
+def _filter_by_spec(pages, spec: str) -> None:
+    """Drop findings that the chosen specification version does not publish.
+
+    Scanning already ran every rule — this is purely a reporting lens, so
+    switching versions never needs a re-scan. Local audit items always stay:
+    they belong to neither version's total and are labelled separately.
+    """
+    if spec == "both":
+        return
+    from ._spec_tables import codes_only_in_115
+
+    def _keep(i) -> bool:
+        s = getattr(i, "spec", "115.11")
+        if s == "local":
+            return True                      # 自訂稽核項不屬於任一版，永遠保留
+        if spec == "115.11":
+            return s == "115.11"             # 舊碼 115.11 已移除，不列入
+        # 110.07 基準 = 兩版共通 + 115.11 移除的舊碼；扣掉 115.11 才新增的
+        return s == "110.07" or i.rule_id not in codes_only_in_115()
+
+    for p in pages:
+        p.issues = [i for i in p.issues if _keep(i)]
+
+
 def _serialize_page(report: PageReport) -> dict:
     return {
         "url": report.url,
@@ -120,6 +144,7 @@ def _serialize_page(report: PageReport) -> dict:
                 "message": i.message,
                 "snippet": i.snippet,
                 "status": i.status,
+                "spec": getattr(i, "spec", "115.11"),
             }
             for i in report.issues
         ],
@@ -139,8 +164,12 @@ def _serialize_scan(scan: ScanReport) -> dict:
         "info": sum(p["summary"]["info"] for p in pages),
         "caveat": sum(p["summary"]["caveat"] for p in pages),
     }
+    from .report._aggregate import spec_baselines
     return {
         "site_summary": site_summary,
+        # 換版期間「幾條不過」有兩個答案。一次掃描兩個都給，使用者不必為了
+        # 換分母重跑一次全站。
+        "spec_baselines": spec_baselines(scan),
         "by_rule": scan.aggregate_by_rule(),
         "pages": pages,
     }
@@ -310,6 +339,13 @@ def _lint_to_markdown(report) -> str:
               help="Match the official MODA tool's reporting for these rule IDs "
                    "(CS2140401C/CS3140801C/CS3140802C) — useful when cross-checking output")
 @click.option("--ignore", multiple=True, help="Rule IDs to skip (repeatable)")
+@click.option("--spec", type=click.Choice(["115.11", "110.07", "both"]), default="both",
+              show_default=True,
+              help="Which MODA specification version the report is judged against. "
+                   "Default reports both, so one scan answers 'how am I now' and "
+                   "'how will I be after 2026-11-30'. Scanning is identical either "
+                   "way — this only filters the report, so switching does not need "
+                   "a re-scan.")
 @click.option("--freego-only", is_flag=True, default=False,
               help="Only run rules covered by the official MODA tool's machine checks "
                    "(skip extension E rules)")
@@ -349,7 +385,7 @@ def _lint_to_markdown(report) -> str:
 @click.option("--output", "-o", type=click.Path(), default=None,
               help="If extension is .md/.html, format auto-detected")
 def scan(url: str, level: str, render: bool, freego_compat: bool,
-         ignore: tuple[str, ...], freego_only: bool, no_extension: bool,
+         ignore: tuple[str, ...], spec: str, freego_only: bool, no_extension: bool,
          fail_only: bool, allow_private_hosts: bool, allow_file: bool,
          probe_modals: bool, dark_mode: bool,
          strict_third_party: bool,
@@ -386,6 +422,7 @@ def scan(url: str, level: str, render: bool, freego_compat: bool,
     else:
         report = _scan("dark" if dark_mode else None)
 
+    _filter_by_spec([report], spec)
     if fail_only:
         report.issues = [i for i in report.issues if i.status == "fail"]
     fmt = _resolve_fmt(fmt, output)
@@ -406,6 +443,13 @@ def scan(url: str, level: str, render: bool, freego_compat: bool,
 @click.option("--render/--no-render", default=False)
 @click.option("--freego-compat", is_flag=True, default=False)
 @click.option("--ignore", multiple=True)
+@click.option("--spec", type=click.Choice(["115.11", "110.07", "both"]), default="both",
+              show_default=True,
+              help="Which MODA specification version the report is judged against. "
+                   "Default reports both, so one scan answers 'how am I now' and "
+                   "'how will I be after 2026-11-30'. Scanning is identical either "
+                   "way — this only filters the report, so switching does not need "
+                   "a re-scan.")
 @click.option("--freego-only", is_flag=True, default=False,
               help="Only run rules covered by the official MODA tool's machine checks "
                    "(skip extension E rules)")
@@ -455,7 +499,7 @@ def scan(url: str, level: str, render: bool, freego_compat: bool,
 @click.option("--output", "-o", type=click.Path(), default=None,
               help="If extension is .md/.html, format auto-detected")
 def site(start_url: str, level: str, render: bool, freego_compat: bool,
-         ignore: tuple[str, ...], freego_only: bool, no_extension: bool,
+         ignore: tuple[str, ...], spec: str, freego_only: bool, no_extension: bool,
          fail_only: bool, max_pages: int,
          source: str, workers: int, delay: float, rps: float,
          render_crawl: bool, exclude_url: tuple[str, ...], exclude_folder: tuple[str, ...],
@@ -523,6 +567,7 @@ def site(start_url: str, level: str, render: bool, freego_compat: bool,
         scan_report = _site_scan("dark" if dark_mode else None)
     if llm:
         print(f"LLM stats: {llm.stats}", file=sys.stderr)
+    _filter_by_spec(scan_report.pages, spec)
     if fail_only:
         for p in scan_report.pages:
             p.issues = [i for i in p.issues if i.status == "fail"]

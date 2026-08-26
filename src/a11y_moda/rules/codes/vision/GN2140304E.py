@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup, Tag
 from ....llm import parse_verdict
 from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
+from ...base import SPEC_LOCAL
 from ...helpers import truncate
 from ..._lib.vision_rules import _have_vision, _vision_judge, _VISION_OUTPUT
 
@@ -18,6 +19,7 @@ class TextLegibility(Rule):
 
     meta = RuleMeta(rule_id="GN2140304E", guideline="1.4.3", level=Level.AA,
         desc="文字易讀性整體視覺判斷",
+        spec=SPEC_LOCAL,  # 非 MODA 公布碼，自訂稽核項
         source="extension")
 
     SYSTEM = f"""你是無障礙稽核員。看截圖，判斷頁面整體文字易讀性。

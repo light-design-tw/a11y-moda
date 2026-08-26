@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup, Tag
 from ....llm import parse_verdict
 from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
+from ...base import SPEC_LOCAL
 from ...helpers import truncate
 from ..._lib.vision_rules import _have_vision, _vision_judge, _VISION_OUTPUT
 
@@ -14,6 +15,7 @@ class DecorativeImagesViaCssVision(Rule):
 
     meta = RuleMeta(rule_id="CS1110113E_V", guideline="1.1.1", level=Level.A,
         desc="裝飾性圖片均透過CSS來置入（視覺判斷）",
+        spec=SPEC_LOCAL,  # 非 MODA 公布碼，自訂稽核項
         source="extension")
 
     SYSTEM = f"""你是無障礙稽核員。看截圖，判斷頁面中是否有大量「明顯裝飾用」圖片應改 CSS background。

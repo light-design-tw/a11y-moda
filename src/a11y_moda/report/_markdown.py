@@ -4,7 +4,7 @@ from datetime import datetime
 
 from ..models import PageReport, ScanReport
 from ._aggregate import aggregate_by_rule, aggregate_by_url, aggregate_by_wcag
-from ._common import GroupBy, STATUS_BADGE, site_totals
+from ._common import GroupBy, STATUS_BADGE, site_totals, spec_lines, spec_switch_lines
 
 
 def _md_inline(s: str) -> str:
@@ -60,7 +60,17 @@ def scan_to_markdown(scan: ScanReport, *, title: str = "Accessibility Scan Repor
         f"- Pages scanned: **{len(scan.pages)}**",
         f"- 🔴 fail: **{site['fail']}** · 🟡 info: **{site['info']}** · ⚠️ caveat: **{site['caveat']}**",
         "",
+        "### 判定基準",
+        "",
     ]
+    for label, detail in spec_lines(scan):
+        lines.append(f"- **{label}** — {detail}")
+    lines.append("")
+    lines.append("### 換版影響")
+    lines.append("")
+    for line in spec_switch_lines(scan):
+        lines.append(f"- {line}")
+    lines.append("")
     if group_by == "rule":
         lines.extend(_md_by_rule(scan))
         lines.append("")

@@ -71,3 +71,89 @@ def aggregate_by_url(scan: ScanReport) -> list[dict]:
         })
     out.sort(key=lambda r: (-r["fail"], -r["info"], r["url"]))
     return out
+
+
+# ── 判定基準（spec baselines）────────────────────────────────────────
+# MODA 換版期間，「幾條不過」有兩個答案：依現行的 110.07 算一個，依
+# 2026-11-30 起適用的 115.11 算另一個。報告同時給兩個，一次掃描就答完
+# 「我現在怎樣」跟「換版之後會怎樣」。
+#
+# 刻意不看今天是幾號。若行為隨日曆改變，同一份輸入會在不同日子產生不同
+# 報告，CI 就無法對帳。兩個基準永遠都算，主從由渲染層決定。
+
+_SPEC_CURRENT = "115.11"
+_SPEC_LEGACY = "110.07"
+_SPEC_LOCAL = "local"
+
+SPEC_LABELS = {
+    _SPEC_CURRENT: "115.11（2026-11-30 起適用）",
+    _SPEC_LEGACY: "110.07（現行，至 2026-11-29）",
+    _SPEC_LOCAL: "自訂稽核項（非 MODA 公布碼表）",
+}
+
+
+def _counts(issues) -> dict:
+    return {
+        "fail": sum(1 for i in issues if i.status == "fail"),
+        "info": sum(1 for i in issues if i.status == "info"),
+        "caveat": sum(1 for i in issues if i.status == "caveat"),
+        "rules": len({i.rule_id for i in issues}),
+    }
+
+
+def spec_baselines(scan: ScanReport) -> dict:
+    """Per-version totals plus what the 115.11 switch-over changes.
+
+    `current` counts codes 115.11 publishes; `legacy` adds the codes 110.07
+    published that 115.11 removed. Local audit items are reported separately
+    and counted toward neither — mixing them into a compliance total makes the
+    number impossible to reconcile against the specification.
+    """
+    all_issues = [i for p in scan.pages for i in p.issues]
+    by_spec: dict[str, list] = {_SPEC_CURRENT: [], _SPEC_LEGACY: [], _SPEC_LOCAL: []}
+    for i in all_issues:
+        by_spec.setdefault(getattr(i, "spec", _SPEC_CURRENT), []).append(i)
+
+    current = by_spec[_SPEC_CURRENT]
+    retired = by_spec[_SPEC_LEGACY]
+
+    def _rule_tally(issues):
+        out: dict[str, int] = {}
+        for i in issues:
+            if i.status == "fail":
+                out[i.rule_id] = out.get(i.rule_id, 0) + 1
+        return [{"rule_id": r, "count": n} for r, n in sorted(out.items(), key=lambda kv: (-kv[1], kv[0]))]
+
+    return {
+        "headline": _SPEC_CURRENT,
+        "switch_date": "2026-11-30",
+        "baselines": {
+            # 115.11 基準：只算它公布的碼
+            _SPEC_CURRENT: {"label": SPEC_LABELS[_SPEC_CURRENT], **_counts(current)},
+            # 110.07 基準：現行版還在的碼 = 兩版共通 + 115.11 移除的那些
+            _SPEC_LEGACY: {"label": SPEC_LABELS[_SPEC_LEGACY], **_counts(current + retired)},
+            _SPEC_LOCAL: {"label": SPEC_LABELS[_SPEC_LOCAL], **_counts(by_spec[_SPEC_LOCAL])},
+        },
+        "switch_impact": {
+            # 11/30 起這些碼不存在，這些項目會從報告消失
+            "retired": _rule_tally(retired),
+            # 115.11 才有的碼；110.07 基準下不算
+            "added": _rule_tally([i for i in current if i.rule_id in _new_in_115(scan)]),
+        },
+    }
+
+
+def _new_in_115(scan: ScanReport) -> set[str]:
+    """Rule ids that only 115.11 publishes.
+
+    Derived from the registry rather than a hard-coded list, so adding a rule
+    cannot silently drop out of the switch-over summary.
+    """
+    from ..rules import all_rules
+    from ..models import Level
+    try:
+        from .._spec_tables import codes_only_in_115
+    except Exception:
+        return set()
+    known = {r.meta.rule_id for r in all_rules(Level.AAA)}
+    return codes_only_in_115() & known

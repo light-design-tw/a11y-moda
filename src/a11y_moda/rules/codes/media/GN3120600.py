@@ -3,6 +3,7 @@ from __future__ import annotations
 from bs4 import BeautifulSoup, Tag
 from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
+from ...base import SPEC_LOCAL
 from ...helpers import should_skip, truncate
 
 
@@ -20,6 +21,7 @@ class SignLanguageVideo(Rule):
         level=Level.AAA,
         desc="預錄影片之對白旁白須提供手語翻譯",
         source="extension",
+        spec=SPEC_LOCAL,  # 非 MODA 公布碼，自訂稽核項
     )
 
     def _check(self, soup: BeautifulSoup, report: PageReport, *, html: str, url: str, ctx) -> None:

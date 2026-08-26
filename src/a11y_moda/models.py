@@ -13,6 +13,16 @@ class Level(IntEnum):
 Status = Literal["pass", "fail", "info", "caveat", "needs_human", "not_applicable"]
 
 
+SPEC_CURRENT = "115.11"   # applies from 2026-11-30
+SPEC_LEGACY = "110.07"    # operative until 2026-11-29
+SPEC_LOCAL = "local"      # our own audit items, outside both tables
+
+# 2026-11-30. Not used for any behaviour — reports must not change because the
+# calendar advanced, or the same input stops producing the same output and CI
+# cannot reconcile. It exists so renderers can label the two columns.
+SPEC_SWITCH_DATE = "2026-11-30"
+
+
 @dataclass
 class Issue:
     rule_id: str
@@ -23,6 +33,9 @@ class Issue:
     snippet: str = ""
     url: str = ""
     status: Status = "fail"
+    # 這個檢測碼出自哪一版規範。報告據此把結果分成兩個判定基準呈現，
+    # 使用者才知道哪些編號 2026-11-30 之後還查得到。
+    spec: str = SPEC_CURRENT
 
 
 @dataclass

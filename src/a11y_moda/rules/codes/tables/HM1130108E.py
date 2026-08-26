@@ -3,6 +3,7 @@ from __future__ import annotations
 from bs4 import Tag
 from ....models import Level
 from ...base import Rule, RuleMeta, register
+from ...base import SPEC_LEGACY
 from ...helpers import should_skip, truncate
 from ..._lib.llm_common import OUTPUT_INSTRUCTIONS, have_llm, judge_or_caveat
 
@@ -13,6 +14,7 @@ class TableCaptionDescriptive(Rule):
 
     meta = RuleMeta(rule_id="HM1130108E", guideline="1.3.1", level=Level.A,
         desc="以有意義的標記來提供資料表格的概觀",
+        spec=SPEC_LEGACY,  # 110.07 碼，115.11 已移除
         source="extension")
 
     SYSTEM = f"""你是無障礙稽核員。依 WCAG 1.3.1 判斷資料表格的 caption 是否描述表格主旨。

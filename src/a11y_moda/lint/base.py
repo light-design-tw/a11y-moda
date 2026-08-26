@@ -16,6 +16,9 @@ from pathlib import Path
 from typing import Iterable, Literal
 
 from ..models import Level, Status
+from ..models import (  # noqa: F401  — re-exported for lint rule modules
+    SPEC_CURRENT, SPEC_LEGACY, SPEC_LOCAL,
+)
 from ..rules.base import RuleMeta  # reuse the same meta shape as scan
 from .parser import ParsedFile, Language
 
@@ -30,6 +33,8 @@ class LintIssue:
     message: str = ""
     snippet: str = ""
     status: Status = "fail"
+    # 與 models.Issue 同名同義：這個檢測碼出自哪一版規範。
+    spec: str = SPEC_CURRENT
     file_path: str = ""
     line: int = 0
     col: int = 0
@@ -70,6 +75,7 @@ class LintRule(ABC):
                 guideline=self.meta.guideline,
                 level=self.meta.level,
                 desc=self.meta.desc,
+            spec=self.meta.spec,
                 message=f"lint 規則執行例外：{type(e).__name__}: {e}",
                 status="caveat",
                 file_path=str(parsed.path),
@@ -92,6 +98,7 @@ class LintRule(ABC):
             guideline=self.meta.guideline,
             level=self.meta.level,
             desc=self.meta.desc,
+            spec=self.meta.spec,
             message=message,
             snippet=snippet_text[:300],
             status=status,
