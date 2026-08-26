@@ -1,9 +1,10 @@
 """GN1240100E rule."""
 from __future__ import annotations
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup
 from ....models import Level, PageReport
 from ...base import Rule, RuleMeta, register
-from ...helpers import should_skip, truncate
+from ...helpers import truncate
+from ..._lib.skip_link import find_content_skip_link, find_offsite_skip_link
 
 
 @register
@@ -19,16 +20,19 @@ class SkipLinkPresent(Rule):
     )
 
     def _check(self, soup: BeautifulSoup, report: PageReport, *, html: str, url: str, ctx) -> None:
-        body = soup.find("body")
-        if not isinstance(body, Tag):
+        if find_content_skip_link(soup, url) is not None:
             return
-        anchors = [a for a in body.find_all("a", href=True) if isinstance(a, Tag)][:8]
-        for a in anchors:
-            href = (a.get("href") or "").strip()
-            if href.startswith("#") and len(href) > 1:
-                target = soup.find(id=href[1:])
-                if target is not None:
-                    return
+        offsite = find_offsite_skip_link(soup, url)
+        if offsite is not None:
+            link, target = offsite
+            report.add(self._issue(
+                message=f"頁面頂端的跳轉鏈結指向其他頁面（{target}），"
+                        f"按下後會離開本頁而不是跳到本頁內容區。"
+                        f"樣板可能寫死了絕對網址，請改為同頁錨點。",
+                snippet=truncate(str(link), 200),
+            ))
+            return
         report.add(self._issue(
-            message="未發現指向主要內容的 skip link（通常為頁首第一個 <a href=\"#main\">）。",
+            message="頁面頂端未發現連往主要內容區域的鏈結"
+                    "（同頁錨點，例如 <a href=\"#accesskey-c\"> 或 <a href=\"#main\">）。",
         ))

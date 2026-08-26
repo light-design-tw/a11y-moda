@@ -56,12 +56,23 @@ class LinkTitleSupplements(Rule):
             hrefs = {urljoin(url, (a.get("href") or "").strip()) for a in links}
             if len(hrefs) < 2:
                 continue  # 同樣文字 + 同 href = 沒有區分需求
-            if all((a.get("title") or "").strip() or (a.get("aria-label") or "").strip() for a in links):
-                continue  # 全有 title / aria-label = 已區分
+            # 有 title 不等於有區別 —— 兩個連結掛同一個 title 等於沒掛。
+            labels = [((a.get("aria-label") or "").strip()
+                       or (a.get("title") or "").strip()) for a in links]
+            if all(labels) and len(set(labels)) == len(labels):
+                continue  # 每個都有、而且彼此不同 = 真的區分開了
+            if not any(labels):
+                detail = "均未提供 title 或 aria-label"
+            elif all(labels):
+                dup = next(v for v in labels if labels.count(v) > 1)
+                detail = f"雖然都有 title／aria-label，但其值重複（「{dup}」），未提供區別"
+            else:
+                missing = sum(1 for v in labels if not v)
+                detail = f"其中 {missing} 個未提供 title 或 aria-label"
             report.add(self._issue(
                 message=(
                     f"鏈結文字「{text}」重複 {len(links)} 次但指向 {len(hrefs)} 個不同網址，"
-                    f"建議於各連結加上不同的 title 或 aria-label 以區分目的。"
+                    f"{detail}；請以不同的 title 或 aria-label 區分各自目的。"
                 ),
                 snippet=truncate(str(links[0]), 200),
             ))

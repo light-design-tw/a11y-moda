@@ -25,6 +25,22 @@ class HeadingTextDescriptive(Rule):
 {OUTPUT_INSTRUCTIONS}"""
 
     def _check(self, soup, report, *, html, url, ctx) -> None:
+        # 空標頭是確定性判定，不必問模型 —— 沒有內容的標頭必然不具描述性。
+        # 這段原本掛在 HM1130100C 底下，但那條碼表原文只講巢狀層次結構。
+        for h in soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6"]):
+            if not isinstance(h, Tag) or should_skip(h):
+                continue
+            if h.get_text(strip=True):
+                continue
+            imgs = [c for c in h.find_all("img") if isinstance(c, Tag) and not should_skip(c)]
+            if imgs and all((i.get("alt") or "").strip() for i in imgs):
+                continue  # 圖片標頭有 alt，等同有文字
+            report.add(self._issue(
+                message=f"<{h.name}> 標頭沒有任何文字內容，螢幕報讀軟體會唸出一個空標題。",
+                snippet=truncate(str(h)),
+            ))
+            break  # 一頁一則，避免噪音
+
         if not have_llm(ctx):
             return
         candidates = []

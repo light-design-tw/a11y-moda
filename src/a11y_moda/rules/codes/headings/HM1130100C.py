@@ -41,31 +41,14 @@ class HeadingHierarchy(Rule):
                 ctx.state["HM1130100C_ok"] = False
                 return
 
+        # 空標題不在本碼範圍內。碼表原文只講巢狀層次結構；「標頭沒有內容」
+        # 由 GN2240600E（提供描述性的標頭）判 —— 空標頭必然不具描述性。
         if not soup.find(_SECTIONING) and len([h for h in headings if h.name == "h1"]) > 1:
             report.add(self._issue(
-                message="使用標題組件，其內容不可以為空值，且不要使用超過一個以上的h1層級標題。",
+                message="頁面使用超過一個 h1 且無區段組件（section / article 等），標頭層次結構不明確。",
+                snippet=truncate(str([h for h in headings if h.name == "h1"][1])),
             ))
             return
-
-        for t in headings:
-            imgs = [c for c in t.find_all("img") if isinstance(c, Tag) and not should_skip(c)]
-            if imgs:
-                if t.get_text(strip=True):
-                    continue
-                for img in imgs:
-                    if not img.has_attr("alt") or img.get("alt", "").strip() == "":
-                        report.add(self._issue(
-                            message="使用標題組件，其內容不可以為空值。",
-                            snippet=truncate(str(t)),
-                        ))
-                        return
-                continue
-            if not t.get_text(strip=True):
-                report.add(self._issue(
-                    message="使用標題組件，其內容不可以為空值。",
-                    snippet=truncate(str(t)),
-                ))
-                return
 
         for rh in role_headings:
             if not rh.has_attr("aria-level") or (rh.get("aria-level") or "").strip() == "":
