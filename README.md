@@ -244,7 +244,7 @@ a11y-moda init <ide> --force      # 覆蓋既有檔案
 
 </details>
 
-> 套件總註冊規則數：**133** (涵蓋 Freego 的 C 類機器檢查 + 我們補的 E 類擴充規則 + MODA-Taiwan 在地化規則；v0.4.4 新增 `moda-tw` source 分類與 `H309204` / `MT309203` 兩條 AAA 標章常用稽核項)。AAA 自評只是子集；`lint` 涵蓋其中 50 條 source-checkable 規則。
+> 套件總註冊規則數：**146** (涵蓋 Freego 的 C 類機器檢查 + 我們補的 E 類擴充規則 + MODA-Taiwan 在地化規則；v0.4.4 新增 `moda-tw` source 分類與 `H309204` / `MT309203` 兩條 AAA 標章常用稽核項)。AAA 自評只是子集；`lint` 涵蓋其中 50 條 source-checkable 規則。
 
 ## MODA-Taiwan 在地化規則 (`source="moda-tw"`，since v0.4.4)
 

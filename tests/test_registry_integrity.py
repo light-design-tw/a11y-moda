@@ -1,0 +1,143 @@
+"""Registry integrity guards.
+
+Auto-discovery (`pkgutil.iter_modules` over `codes/*/`) makes adding a rule as
+cheap as dropping a file in a folder — and makes losing one completely silent.
+A rule file whose import fails is, to the scanner, indistinguishable from a
+file that was never written: no warning, no red text, the scan just runs with
+one rule fewer.
+
+These three tests turn that silence into a failing build.
+"""
+from __future__ import annotations
+
+import pathlib
+
+from a11y_moda.lint.base import all_lint_rules
+from a11y_moda.models import Level
+from a11y_moda.rules import all_rules
+
+_SRC = pathlib.Path(__file__).resolve().parents[1] / "src" / "a11y_moda"
+
+
+def _stems(pkg_dir: pathlib.Path) -> set[str]:
+    return {p.stem for p in pkg_dir.rglob("*.py") if p.name != "__init__.py"}
+
+
+def test_every_rule_file_is_registered():
+    """A rule file that fails to import disappears without a trace.
+
+    Compare what is on disk against what the registry actually loaded. Any
+    difference means a file was skipped (import error, missing @register, or a
+    class that never subclassed Rule).
+    """
+    for label, code_dir, loaded in (
+        ("scan", _SRC / "rules" / "codes", {r.meta.rule_id for r in all_rules(Level.AAA)}),
+        ("lint", _SRC / "lint" / "codes", {r.meta.rule_id for r in all_lint_rules(Level.AAA)}),
+    ):
+        on_disk = _stems(code_dir)
+        missing = on_disk - loaded
+        phantom = loaded - on_disk
+        assert not missing, (
+            f"{label}: {len(missing)} rule file(s) on disk but NOT registered "
+            f"— import error or missing @register? {sorted(missing)}"
+        )
+        assert not phantom, (
+            f"{label}: {len(phantom)} rule(s) registered with no matching file "
+            f"— stale bytecode or rule_id/filename mismatch? {sorted(phantom)}"
+        )
+
+
+def test_filename_matches_rule_id():
+    """The filename IS the rule id. A rename that touches only one of the two
+    leaves the registry serving an id nobody can grep for."""
+    import re
+
+    bad: list[str] = []
+    for code_dir in (_SRC / "rules" / "codes", _SRC / "lint" / "codes"):
+        for path in code_dir.rglob("*.py"):
+            if path.name == "__init__.py":
+                continue
+            m = re.search(r'rule_id\s*=\s*"([^"]+)"', path.read_text(encoding="utf-8"))
+            declared = m.group(1) if m else None
+            if declared != path.stem:
+                bad.append(f"{path.name} declares rule_id={declared!r}")
+    assert not bad, "filename / rule_id mismatch:\n  " + "\n  ".join(bad)
+
+
+def test_lint_rules_are_a_subset_of_scan_rules():
+    """lint must never introduce a rule id that scan does not have.
+
+    Two stages reporting different id sets for the same source would make the
+    numbers un-reconcilable downstream (self-assessment form, report, CI gate).
+    """
+    scan_ids = {r.meta.rule_id for r in all_rules(Level.AAA)}
+    lint_ids = {r.meta.rule_id for r in all_lint_rules(Level.AAA)}
+    orphans = lint_ids - scan_ids
+    assert not orphans, (
+        f"{len(orphans)} lint rule(s) have no scan counterpart: {sorted(orphans)}"
+    )
+
+
+def test_advertised_rule_count_matches_registry():
+    """Docs that quote a total rule count must not drift from the registry.
+
+    The shipped agent integration files exist to stop an agent from answering
+    from memory. When their own numbers go stale they teach the agent a wrong
+    fact — which is the exact failure they were written to prevent.
+
+    Caught in the wild 2026-08-26: SKILL.md advertised 129 rules and
+    AI_INTEGRATION.md advertised 129 while the registry held 146.
+    """
+    import re
+
+    live = len(all_rules(Level.AAA))
+    root = _SRC.parents[1]
+    targets = [
+        _SRC / "_examples" / "claude-code-skill" / "SKILL.md",
+        _SRC / "cli.py",
+        root / "docs" / "AI_INTEGRATION.md",
+        root / "README.md",
+        root / "README.en.md",
+    ]
+    # Only phrasings that claim a TOTAL. "50 rules" (lint subset) and
+    # "14 條規則" (a per-topic count) must not be swept up.
+    patterns = [
+        r"(\d+)\s+MODA rules",
+        r"all (\d+) rules",
+        r"共 (\d+) 條規則",
+        r"(\d+) 條規則全可查",
+    ]
+    stale: list[str] = []
+    for path in targets:
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        for pat in patterns:
+            for m in re.finditer(pat, text):
+                if int(m.group(1)) != live:
+                    line = text[: m.start()].count("\n") + 1
+                    stale.append(f"{path.name}:{line} says {m.group(1)}, registry has {live}")
+    assert not stale, "advertised rule count is stale:\n  " + "\n  ".join(stale)
+
+
+def test_version_matches_pyproject():
+    """__version__ / User-Agent must track pyproject, not a hand-typed literal.
+
+    Caught 2026-08-26: __init__.py hard-coded "0.1.0" and nobody bumped it, so
+    every scan announced `a11y-moda/0.1.0` in its User-Agent while the package
+    was already 0.5.0. Site owners reading their logs got the wrong version.
+    """
+    import tomllib
+
+    import a11y_moda
+
+    pyproject = _SRC.parents[1] / "pyproject.toml"
+    if not pyproject.exists():  # installed from a wheel; nothing to compare
+        return
+    declared = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
+    assert a11y_moda.__version__ == declared, (
+        f"__version__ is {a11y_moda.__version__!r} but pyproject declares {declared!r}. "
+        "Editable installs freeze dist metadata — re-run "
+        "`pip install -e . --no-deps --force-reinstall` after a version bump."
+    )
+    assert declared in a11y_moda.USER_AGENT, f"User-Agent is stale: {a11y_moda.USER_AGENT}"
