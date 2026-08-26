@@ -110,7 +110,15 @@ Returns per-file `issues[]` with `rule_id`, `status`, `line`, `col`,
 a11y-moda scan <URL> --level AA --render --format json
 a11y-moda scan <URL> --allow-private-hosts        # for localhost
 a11y-moda scan <URL> --allow-file ./dist/index.html   # for build output
+a11y-moda scan <URL> --legacy-tls                 # after any TLS/cert failure
 ```
+
+On `certificate verify failed`: retry with `--legacy-tls` before telling the
+user their certificate is broken. Python 3.13 enables `VERIFY_X509_STRICT`,
+which rejects chains missing RFC 5280 details (a CA cert with no Subject Key
+Identifier is the usual one) — common in older gov / enterprise PKI. The flag
+clears that while still verifying chain and hostname; it is not "ignore
+certificate errors".
 
 ### Whole site
 

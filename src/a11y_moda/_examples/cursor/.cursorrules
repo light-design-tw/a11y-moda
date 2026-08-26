@@ -71,6 +71,8 @@ For one-page audit (rendered DOM, dev server running):
 
 ```
 a11y-moda scan http://localhost:3000/path --level AA --render --allow-private-hosts --format json
+# TLS/cert failure on a public target? retry with --legacy-tls before blaming their cert.
+# (Python 3.13 VERIFY_X509_STRICT rejects chains missing a Subject Key Identifier.)
 ```
 
 For source-only lint (no browser, no LLM, no network):

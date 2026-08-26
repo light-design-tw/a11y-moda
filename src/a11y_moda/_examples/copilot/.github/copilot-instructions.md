@@ -58,6 +58,11 @@ a11y-moda scan http://localhost:3000/path \
   --level AA --render --allow-private-hosts --format json
 ```
 
+On a TLS or `certificate verify failed` error against a public target, retry
+with `--legacy-tls` before concluding the certificate is broken — Python 3.13
+rejects chains missing a Subject Key Identifier, which is routine in older
+gov / enterprise PKI. The flag still verifies chain and hostname.
+
 Source lint (no browser, no LLM, no network):
 
 ```

@@ -169,6 +169,39 @@ Apply each row independently.
 | Skip E rules (machine-only) | `--freego-only` |
 | Production scan, be polite | `--rps 1 --delay 0.5` |
 | Site mode page cap (default 30) | `--max-pages N` |
+| Fetch failed with any TLS / certificate error | `--legacy-tls` (see below) |
+
+### When to use `--legacy-tls`
+
+Not a pre-flight guess — add it **after** a fetch fails on anything TLS-shaped:
+
+```
+certificate verify failed
+SSLV3_ALERT_HANDSHAKE_FAILURE
+UNSAFE_LEGACY_RENEGOTIATION_DISABLED
+```
+
+It relaxes four things at once: TLS floor down to 1.0, cipher SECLEVEL to 1,
+legacy server-side renegotiation allowed, and `VERIFY_X509_STRICT` cleared.
+
+That last one is the non-obvious case. Python 3.13 turns `VERIFY_X509_STRICT`
+on by default; a CA certificate with no Subject Key Identifier — routine in
+older gov / enterprise PKI — then fails the whole chain with a bare
+`certificate verify failed` that names nothing. Relaxing only the handshake
+does not help, so **do not conclude the certificate is expired or the site is
+down until `--legacy-tls` has been tried**.
+
+The chain is still verified against the trust store and the hostname is still
+checked. `--legacy-tls` is not "ignore certificate errors" and there is no
+flag that does that.
+
+If it still fails with `--legacy-tls`, the cause is on their side (broken
+chain, missing intermediate, genuinely expired). Report it; do not work around
+it.
+
+Static fetch only. `--render` hands TLS to Chromium, which has its own trust
+store and its own leniency, so a page can render fine while the static path
+fails.
 
 ### When to use `--allow-file`
 
