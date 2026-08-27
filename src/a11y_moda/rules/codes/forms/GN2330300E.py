@@ -33,6 +33,16 @@ class RequiredFieldErrorGuidance(Rule):
         if not ctx.form_sims:
             return
         for s in ctx.form_sims:
+            skipped = getattr(s, "submit_skipped_reason", "")
+            if s.has_required and skipped:
+                # 空送在這種表單上不安全，探針拒按。判不了就說判不了，不能
+                # 因為沒送出就當成通過 —— 那是把「沒檢查」寫成「沒問題」。
+                report.add(self._issue(
+                    message=(f"表單 {s.selector} 未進行空送檢測（{skipped}），"
+                             f"無法確認送出後是否有文字描述與跳轉機制，請人工確認。"),
+                    status="caveat",
+                ))
+                continue
             if not (s.has_required and s.submit_clicked):
                 continue
             has_text = bool(getattr(s, "error_text_found", False))

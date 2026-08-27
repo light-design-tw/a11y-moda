@@ -17,6 +17,11 @@ class FormProbeResult:
     focus_after_submit_selector: str
     input_count: int = 0
     error: str = ""
+    # 空送之所以安全，靠的是瀏覽器原生驗證會擋下來。那個保證只在「表單有原生
+    # required 欄位，且沒有 novalidate」時成立 —— 否則點下送出鍵就是真的送出，
+    # 對方會收到一筆空資料。不成立時我們不按，並在這裡記下原因，讓規則改報
+    # caveat 而不是安靜跳過。
+    submit_skipped_reason: str = ""
     # 115.11 GN2330300E 要求兩件事：文字描述指明未完成的必填欄位，以及跳到
     # 出錯之處的機制。焦點跳轉只滿足後者，所以送出後還要看有沒有文字描述。
     error_text_found: bool = False
@@ -29,6 +34,9 @@ _FORM_SELECTORS_JS = r"""
     const forms = Array.from(document.querySelectorAll('form'));
     return forms.map((f, i) => {
         const required = f.querySelectorAll('[required], [aria-required="true"]');
+        // aria-required 不會啟動瀏覽器的原生驗證，novalidate 會關掉它。
+        // 這兩種情況下「空送必被擋」的假設不成立，送出就是真的送出。
+        const nativeRequired = f.querySelectorAll('[required]');
         const submitBtn = f.querySelector('button[type="submit"], input[type="submit"], button:not([type])');
         let userInputs = 0;
         f.querySelectorAll('input, textarea, select').forEach(el => {
@@ -47,6 +55,8 @@ _FORM_SELECTORS_JS = r"""
             index: i,
             selector: sel,
             requiredCount: required.length,
+            nativeRequiredCount: nativeRequired.length,
+            noValidate: !!f.noValidate,
             hasSubmit: !!submitBtn,
             inputCount: userInputs,
         };
@@ -211,6 +221,28 @@ def _has_usable_form(forms_meta: list) -> bool:
     return any(f.get("requiredCount", 0) > 0 and f.get("hasSubmit") for f in forms_meta)
 
 
+def _submit_skip_reason(meta: dict) -> str:
+    """Why an empty submit must not be attempted on this form (empty = safe to try).
+
+    Clicking submit on someone else's production site is only safe because the
+    browser refuses to submit while a native `required` field is empty. Two
+    common markups void that guarantee, and both are *more* likely on forms
+    with accessibility problems — which is exactly the population this probe
+    is aimed at:
+
+      * `novalidate` turns native validation off wholesale.
+      * `aria-required="true"` without the native attribute never triggers it.
+
+    Either way the click posts a real empty record. We refuse, and record the
+    reason so the rule can flag it for a human instead of passing silently.
+    """
+    if meta.get("noValidate"):
+        return "表單帶 novalidate，空送不會被瀏覽器擋下"
+    if not meta.get("nativeRequiredCount"):
+        return "必填只以 aria-required 標示，沒有原生 required，空送不會被瀏覽器擋下"
+    return ""
+
+
 def _is_destructive(text: str) -> bool:
     if not text:
         return False
@@ -285,6 +317,15 @@ def probe_forms_from_page(page, original_url: str, *, max_forms: int = 5,
                 submit_clicked=False, error_focus_jumped=False,
                 focus_after_submit_tag="", focus_after_submit_selector="",
                 input_count=input_count,
+            ))
+            continue
+        skip = _submit_skip_reason(meta)
+        if skip:
+            out.append(FormProbeResult(
+                index=idx, selector=selector, has_required=True,
+                submit_clicked=False, error_focus_jumped=False,
+                focus_after_submit_tag="", focus_after_submit_selector="",
+                input_count=input_count, submit_skipped_reason=skip,
             ))
             continue
         try:
