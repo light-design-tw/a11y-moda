@@ -79,6 +79,27 @@ class _RateLimiter:
                 self._last = now
 
 
+# 判語意的規則在沒有模型時會安靜地什麼都不做。報告因此看起來像「全部跑完了」，
+# 而使用者沒有任何線索知道有一批檢查根本沒執行 —— 那比報一堆 caveat 危險，
+# 因為「沒有發現問題」跟「沒有檢查」在報告上長得一模一樣。
+# 這裡在每頁補一則 caveat，把沒跑的條數與原因講明。
+def _note_skipped_llm_rules(llm_rules, report, ctx, url: str) -> None:
+    if not llm_rules or getattr(ctx, "llm", None) is not None:
+        return
+    from .models import Issue, Level
+    report.add(Issue(
+        rule_id="LLM_NOT_CONFIGURED",
+        guideline="-",
+        level=Level.A,
+        desc="需要語言模型才能判定的規則未執行",
+        message=(f"有 {len(llm_rules)} 條規則需要語言模型才能判定，本次未提供模型參數，"
+                 f"因此完全沒有執行。這些項目在本報告中既不是通過也不是失敗，是未檢查。"
+                 f"要納入請加上 --llm-base-url 與 --llm-model。"),
+        url=url,
+        status="caveat",
+    ))
+
+
 def _run_rules(rules, soup, report, *, html, url, ctx, llm_workers: int = 1) -> None:
     """Run rules on a page. Non-LLM rules go first sequentially (some share
     ctx.state across rules); LLM rules then fan out to a thread pool when
@@ -88,6 +109,7 @@ def _run_rules(rules, soup, report, *, html, url, ctx, llm_workers: int = 1) -> 
     llm_rules = [r for r in rules if getattr(r, "uses_llm", False)]
     for r in non_llm:
         r.check(soup, report, html=html, url=url, ctx=ctx)
+    _note_skipped_llm_rules(llm_rules, report, ctx, url)
     if llm_workers > 1 and llm_rules:
         with ThreadPoolExecutor(max_workers=llm_workers) as ex:
             list(ex.map(lambda r: r.check(soup, report, html=html, url=url, ctx=ctx), llm_rules))

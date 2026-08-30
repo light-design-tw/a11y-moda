@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>空 alt 判定 fixture</title></head>
+<body>
+<h1>空 alt 的六種情境</h1>
+
+<!-- A 應被 HM1110106C 抓到：空 alt 卻帶 title（確定性，不需模型） -->
+<section><h2>季度營收</h2>
+  <img src="/img/chart-q4-revenue.png" alt="" title="2025 第四季營收圖表">
+</section>
+
+<!-- B 應被 HM1110112E 判 fail：圖表承載資訊卻空 alt -->
+<section><h2>2025 年各季營收成長</h2>
+  <p>下圖為四個季度的營收變化。</p>
+  <img src="/img/chart-revenue-by-quarter.png" alt="">
+</section>
+
+<!-- C 應被 HM1110112E 判 fail：人物照配姓名 -->
+<section><h2>創辦人 王大明</h2>
+  <img src="/img/founder-portrait.jpg" alt="">
+</section>
+
+<!-- D 不該被抓：純裝飾漸層，旁邊沒有文字 -->
+<section>
+  <img src="/img/bg-gradient.svg" alt="">
+</section>
+
+<!-- E 不該被抓：分隔線 -->
+<section><p>以下是我們的服務項目，共分成三種方案。</p>
+  <img src="/img/divider-line.svg" alt="">
+</section>
+
+<!-- F 應被 should_skip 濾掉：作者已宣告 -->
+<section><h2>部落格</h2>
+  <img src="/img/blog-cover.jpg" alt="" aria-hidden="true" role="presentation">
+</section>
+</body></html>
