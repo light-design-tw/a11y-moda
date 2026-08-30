@@ -131,9 +131,9 @@ def walk_tab_stops_from_page(page, *, max_stops: int = 80) -> list[FocusStop]:
         if info is None:
             break
         # 判斷「焦點是否繞回起點」不能靠 tag|selector|text —— 導覽列常有多個
-        # 文字相同的連結，第一個重複就 break 會把走訪腰斬。2026-08-27 實測：
-        # 自家站 35 個可聚焦元素只走到 11 個，後面的焦點問題全部看不到。
-        # 改用「連續兩次回到同一個位置」與「回到第一個 stop」兩個真訊號。
+        # 文字相同的連結，第一個重複就 break 會把走訪腰斬，後面的焦點問題
+        # 全部看不到。改用「連續兩次回到同一個位置」與「回到第一個 stop」
+        # 兩個真訊號。
         key = f"{info['tag']}|{info['selector']}|{info['text']}"
         bbox_key = tuple(round(v) for v in (info.get("bbox") or (0, 0, 0, 0)))
         if stops and bbox_key == last_bbox and key == last_key:

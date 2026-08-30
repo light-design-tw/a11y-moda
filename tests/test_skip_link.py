@@ -8,8 +8,8 @@ the original implementations and are pinned here:
   * the content anchor is marked with accesskey="C" rather than id="main",
     which is the convention MODA's own guidance uses.
 
-Found 2026-08-26 scanning a live municipal site: 14 of 53 fails were these two
-rules firing on a page that satisfied both codes.
+Both shapes satisfy the codes, so flagging them is a false positive — the
+costly kind, because it sends someone to "fix" markup that is already correct.
 """
 from __future__ import annotations
 

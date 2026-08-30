@@ -1,8 +1,8 @@
 """Focus indicator: thickness is not visibility (2.4.13).
 
-Measured by hand on light-design.com.tw 2026-08-27: two of 35 focusable
-elements had a focus ring below 3:1 against what it is drawn on, and the scan
-reported neither. Two separate causes, both pinned here.
+A focus ring can be present, thick enough, and still invisible: what it must
+contrast against depends on which side of the element it is drawn on. Two
+separate causes are pinned here.
 """
 from __future__ import annotations
 
@@ -46,9 +46,8 @@ class TestWalkTerminates:
     """Regression: the Tab walk stopped at the first look-alike element.
 
     The loop keyed repeats on `tag|selector|text`, so a navigation bar with
-    several identically-labelled links ended the walk a dozen stops in — on
-    light-design.com.tw it saw 11 of 35 focusables, hiding every focus problem
-    further down the page.
+    several identically-labelled links ended the walk early, hiding every focus
+    problem further down the page.
     """
 
     def test_duplicate_labels_do_not_end_the_walk(self):

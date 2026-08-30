@@ -55,9 +55,8 @@ class NavigationMechanism(Rule):
 
     MODA 2.4.5 requires multiple ways to find content. We require at
     least TWO of: programmatic nav, search, sitemap-page link.
-    Previously this rule early-exited on `<nav>` alone — but real MODA
-    audits flag sites that have nav but no sitemap page (the case
-    light-design.com.tw was flagged on 2026-05-12).
+    Exiting early on `<nav>` alone is not enough: navigation by itself is
+    one way, and the code text asks for more than one.
     """
 
     meta = RuleMeta(rule_id="GN1240500E", guideline="2.4.5", level=Level.A,

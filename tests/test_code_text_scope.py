@@ -1,7 +1,6 @@
 """Rules whose scope had drifted from their 115.11 code text.
 
-Found 2026-08-26 by reconciling every rule's `desc` against the published
-115.11 table. Each of these checked less than the code requires, so a page
+Each of these checked less than its code text requires, so a page
 could pass while still violating the specification — the failure mode that
 matters most, because nothing in the report says anything is missing.
 
@@ -125,8 +124,7 @@ class TestSubmitReviewAppliesToAllForms:
         """The exemption lived only in the static-DOM branch.
 
         A search box that only exists after a trigger is clicked arrives via
-        ctx.form_sims instead, and was reported — caught dogfooding
-        light-design.com.tw on 2026-08-26.
+        ctx.form_sims instead, and was reported.
         """
         class _Sim:
             selector = "form.SiteSearch_search__icKYS:nth-of-type(1)"

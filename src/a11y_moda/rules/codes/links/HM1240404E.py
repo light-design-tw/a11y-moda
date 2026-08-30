@@ -17,9 +17,9 @@ class LinkTitleSupplements(Rule):
     1. Has title but title duplicates visible text (original direction —
        LLM judged).
     2. Same visible text repeated across multiple links pointing at
-       different hrefs, with **no** disambiguating title (the direction
-       MODA actually flagged on light-design.com.tw — three "查看方案"
-       links to three different plan pages, all without title).
+       different hrefs, with **no** disambiguating title. Read out of
+       context these are indistinguishable, which is what the code text
+       asks about.
 
     Direction (2) is a pure structural check — no LLM required, runs
     even without `--llm-*`.
