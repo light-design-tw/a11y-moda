@@ -7,6 +7,63 @@ Versioning follows [SemVer](https://semver.org/) — schema may shift before 1.0
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-08-30
+
+> **BREAKING — 檢測碼編號變更。** 兩個 `rule_id` 改名，若你用 `rule_id`
+> 過濾報告、做對帳或寫在腳本裡，請先看下方遷移指引。舊編號不再出現在輸出中，
+> **過濾條件沒改的話會安靜地漏掉這些項目**（不會報錯）。
+
+### BREAKING
+
+- `HM1130103C_1` → **`HM1130103C`** — `<optgroup>` 分組與標示。
+  舊編號 `HM1130103C_1` 在任何一版碼表上都不存在，報告引用它就無法與規範對帳。
+- `HM1130103C` → **`HM1130105C`** — `<fieldset>` 分組與 `<legend>` 標題。
+  115.11 把這兩件事放在同一個碼底下，原本拆成兩條的檢查已合併，
+  `HM1130105C` 現在先跑分組再跑 legend。**沒有任何檢查被移除。**
+- `AR3130600E` 的成功準則由 1.3.1 改為 **1.3.6**（115.11 的歸屬）。
+
+遷移：把腳本或過濾條件裡的 `HM1130103C_1` 換成 `HM1130103C`，
+`HM1130103C` 換成 `HM1130105C`。用 `a11y-moda rules list` 可以列出現行全部編號。
+
+### Added
+
+- **`--spec 115.11 | 110.07 | both`** — 一次掃描同時給兩個判定基準。
+  115.11 自 2026-11-30 起適用，在那之前跑的網站可以先看到換版後的結果。
+  報告不因日曆前進而改變輸出，基準由旗標決定。
+- **`CS3241300E`** — 焦點指示器對比（2.4.13）。原本只有 `CS3241301E` 量框線粗細，
+  沒有任何規則量它看不看得見。框線畫在元件外側時要與頁面底色比，
+  畫在內側時與元件填色比，由 `outline-offset` 的正負決定。需 `--render`。
+- 沒有提供模型參數時，報告每頁多一則 `caveat`，說明有多少條規則因此未執行。
+  未檢查與檢查通過在報告上原本長得一樣。
+- `tests/fixtures/alt_decorative.html` — 空 alt 判定的六個已知答案案例，
+  改動相關規則時可當正對照組。
+
+### Fixed
+
+- **表單空送不再送出瀏覽器不會擋的表單。** 空送檢測靠原生 `required` 讓瀏覽器
+  攔下提交，但 `<form novalidate>` 會關掉驗證，而 `aria-required="true"`
+  從不觸發驗證。這兩種標記下點擊送出鍵會真的送出一筆空資料到對方伺服器。
+  現在遇到這兩種情況不按，並記錄原因；`GN2330300E` 據此報 `caveat`，
+  因為拒絕檢查不等於通過。
+- `--legacy-tls` 現在同時清除 `VERIFY_X509_STRICT`。Python 3.13 起預設啟用它，
+  會拒絕缺少 Subject Key Identifier 的憑證 —— 舊憑證基礎建設常見。
+  抓取失敗的錯誤訊息也會提示改用 `--legacy-tls` 重試。
+- 四條規則的檢查範圍還原成碼表文字所要求的：`GN1110111E`（需要第二種
+  人機驗證形式，而非聯絡管道）、`GN2330300E`（需同時有文字描述與焦點跳轉）、
+  `GN3330602E`（涵蓋所有表單，單欄位搜尋除外）、`HM3240800E`（麵包屑、
+  `aria-current` 或網站導覽三者其一即可）。
+- 跳過連結兩碼（`GN1240100E` / `GN1240102E`）改以碼表文字判定：
+  絕對網址加片段、scheme 與頁面不同、以 `accesskey="C"` 標示內容區
+  都算數，先前會誤判為缺失。
+- Tab 走訪不再在第一個同名元素就停止。原本以 `標籤|選擇器|文字` 判斷是否
+  繞回起點，導覽列有多個同文字連結時會把走訪腰斬，後面的焦點問題全部看不到。
+- 版本號與規則數改由實際來源推導，不再寫死在說明文字裡。
+
+### Changed
+
+- 規則檔與測試的說明改寫成技術理由，移除「何時在哪個站發現」這類敘事。
+
+
 ## [0.5.0] — 2026-06-18
 
 對齊 MODA「網站無障礙規範 115.11」（2026-11-30 起實施標章檢測，基準為 WCAG 2.2）。
@@ -984,6 +1041,7 @@ First public release on PyPI.
 - `pip install` does not download Chromium — run `playwright install chromium` before using `--render`.
 
 [Unreleased]: https://github.com/light-design-tw/a11y-moda/compare/v0.5.0...HEAD
+[0.6.0]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.6.0
 [0.5.0]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.5.0
 [0.4.7]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.4.7
 [0.4.6]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.4.6

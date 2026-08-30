@@ -1,5 +1,11 @@
 # a11y-moda
 
+> ⚠️ **Rule id changes in v0.6.0.** `HM1130103C_1` → `HM1130103C` (`<optgroup>`
+> grouping) and `HM1130103C` → `HM1130105C` (`<fieldset>` / `<legend>`, the two
+> halves merged). If you filter reports by `rule_id`, **an unchanged filter will
+> silently drop these items.** Run `a11y-moda rules list` for current ids.
+> See the [CHANGELOG](./CHANGELOG.md).
+
 [![PyPI](https://img.shields.io/pypi/v/a11y-moda)](https://pypi.org/project/a11y-moda/)
 [![Python](https://img.shields.io/pypi/pyversions/a11y-moda)](https://pypi.org/project/a11y-moda/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/light-design-tw/a11y-moda/blob/main/LICENSE)
@@ -200,6 +206,12 @@ a11y-moda site ./dist --allow-file --render --level AA --format html -o dist-aud
 ```
 
 **`--dark-mode` (since v0.4.0; v0.4.1 auto dual-pass)** runs the scan **twice** — once in light, once in dark — and merges results. Dark-only issues are tagged `[深色模式]` in the message. Most contrast bugs in design systems live in the dark variant; default light scans miss them. Requires `--render`.
+
+**`--legacy-tls` (since v0.4.6)** — some older government and enterprise systems still negotiate TLS 1.0 with weak ciphers, which Python 3.12+ rejects by default with `SSLV3_ALERT_HANDSHAKE_FAILURE` or `UNSAFE_LEGACY_RENEGOTIATION_DISABLED`. This flag switches to a relaxed `SSLContext` (TLS 1.0 floor, `SECLEVEL=1`, unsafe renegotiation permitted, and `VERIFY_X509_STRICT` cleared for certificates missing a Subject Key Identifier). Certificate verification still applies. Off by default.
+
+```bash
+a11y-moda scan https://legacy.example.tw --legacy-tls --level AA
+```
 
 **New runtime probes (since v0.4.0)** — automatically run in `--render` mode:
 

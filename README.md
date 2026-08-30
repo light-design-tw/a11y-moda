@@ -1,5 +1,10 @@
 # a11y-moda
 
+> ⚠️ **v0.6.0 檢測碼編號變更。** `HM1130103C_1` → `HM1130103C`（`<optgroup>` 分組）、
+> `HM1130103C` → `HM1130105C`（`<fieldset>` / `<legend>`，兩半合併）。
+> 若你用 `rule_id` 過濾報告或做對帳，**過濾條件沒改會安靜地漏掉這些項目**。
+> 現行編號用 `a11y-moda rules list` 查。詳見 [CHANGELOG](./CHANGELOG.md)。
+
 [![PyPI](https://img.shields.io/pypi/v/a11y-moda)](https://pypi.org/project/a11y-moda/)
 [![Python](https://img.shields.io/pypi/pyversions/a11y-moda)](https://pypi.org/project/a11y-moda/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/light-design-tw/a11y-moda/blob/main/LICENSE)
