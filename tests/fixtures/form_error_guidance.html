@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>必填錯誤提示的五種狀態</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; margin: 2rem; max-width: 46rem; }
+  h2 { font-size: 1rem; margin: 2.2rem 0 .5rem; }
+  form { border: 1px solid #ccc; padding: 1rem; }
+  label { display: block; margin: .6rem 0 .2rem; }
+  input, textarea { width: 100%; padding: .4rem; font: inherit; box-sizing: border-box; }
+  button { margin-top: .8rem; padding: .4rem 1.2rem; font: inherit; }
+  :focus-visible { outline: 3px solid #0A47B0; outline-offset: 2px; }
+  .err { color: #A8231A; font-size: .9rem; margin-top: .2rem; }
+  .summary { color: #A8231A; border: 1px solid #A8231A; padding: .5rem; margin-bottom: .6rem; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+
+<h2>狀態一：原生驗證 — 有跳轉，沒有文字描述</h2>
+<!-- required 且沒有 novalidate。瀏覽器擋下送出、聚焦第一個無效欄位、彈出原生泡泡。
+     那個泡泡不進 DOM，所以畫面上（DOM 裡）沒有任何字說明哪一欄沒填。
+     預期 GN2330300E：fail —— 跳轉有，文字描述沒有。 -->
+<form id="f1">
+  <label for="f1-name">姓名</label>
+  <input id="f1-name" name="name" type="text" required>
+  <label for="f1-mail">電子信箱</label>
+  <input id="f1-mail" name="email" type="email" required>
+  <button type="submit">送出</button>
+</form>
+
+<h2>狀態二：自己接手，只印訊息 — 有文字描述，沒有跳轉</h2>
+<!-- novalidate + 自己驗。錯誤訊息寫進 DOM 並用 role=alert 播報，但焦點沒有移動，
+     按完送出焦點還留在送出鍵上。這是最常見的手寫表單長相。
+     預期 GN2330300E：caveat —— 探針拒絕對 novalidate 表單空送。 -->
+<form id="f2" novalidate>
+  <div class="summary" id="f2-sum" role="alert" hidden></div>
+  <label for="f2-name">姓名</label>
+  <input id="f2-name" name="name" type="text" required aria-describedby="f2-name-err">
+  <p class="err" id="f2-name-err" hidden>請填寫姓名</p>
+  <label for="f2-mail">電子信箱</label>
+  <input id="f2-mail" name="email" type="email" required aria-describedby="f2-mail-err">
+  <p class="err" id="f2-mail-err" hidden>請填寫電子信箱</p>
+  <button type="submit">送出</button>
+</form>
+
+<h2>狀態三：自己接手，兩件都做 — 文字描述 + 跳轉</h2>
+<!-- 跟狀態二只差最後那一行 focus()，外加 aria-invalid。
+     預期 GN2330300E：caveat —— 同樣因為 novalidate，探針不敢按。
+     也就是說「做對了」跟「只做一半」在自動判定上分不出來，得人工走一次。 -->
+<form id="f3" novalidate>
+  <div class="summary" id="f3-sum" role="alert" hidden></div>
+  <label for="f3-name">姓名</label>
+  <input id="f3-name" name="name" type="text" required aria-describedby="f3-name-err">
+  <p class="err" id="f3-name-err" hidden>請填寫姓名</p>
+  <label for="f3-mail">電子信箱</label>
+  <input id="f3-mail" name="email" type="email" required aria-describedby="f3-mail-err">
+  <p class="err" id="f3-mail-err" hidden>請填寫電子信箱</p>
+  <button type="submit">送出</button>
+</form>
+
+<h2>狀態四：自己接手，兩件都沒做</h2>
+<!-- novalidate 且沒有任何驗證程式。按下送出什麼都不會發生：沒有訊息、焦點不動。
+     加了 novalidate 卻忘了補上驗證，就是這個結果。 -->
+<form id="f4" novalidate>
+  <label for="f4-name">姓名</label>
+  <input id="f4-name" name="name" type="text" required>
+  <label for="f4-mail">電子信箱</label>
+  <input id="f4-mail" name="email" type="email" required>
+  <button type="submit">送出</button>
+</form>
+
+<h2>狀態五：留著原生驗證，用 invalid 事件補上文字描述</h2>
+<!-- required 照留（瀏覽器仍會擋下送出，空送不會產生真資料），但監聽 invalid 事件：
+     自己把錯誤文字寫進 DOM、標 aria-invalid、把焦點送到第一個錯欄，
+     並 preventDefault() 掉原生泡泡。兩個義務都成立，而且探針敢按。
+     預期 GN2330300E：不報。 -->
+<form id="f5">
+  <div class="summary" id="f5-sum" role="alert" hidden></div>
+  <label for="f5-name">姓名</label>
+  <input id="f5-name" name="name" type="text" required aria-describedby="f5-name-err">
+  <p class="err" id="f5-name-err" hidden>請填寫姓名</p>
+  <label for="f5-mail">電子信箱</label>
+  <input id="f5-mail" name="email" type="email" required aria-describedby="f5-mail-err">
+  <p class="err" id="f5-mail-err" hidden>請填寫電子信箱</p>
+  <button type="submit">送出</button>
+</form>
+
+<script>
+// 狀態二與狀態三共用同一段驗證，唯一的差別是 jumpToFirst。
+function validate(formId, { jumpToFirst }) {
+  const form = document.getElementById(formId);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fields = [...form.querySelectorAll('[required]')];
+    const bad = fields.filter((f) => !f.value.trim());
+    fields.forEach((f) => {
+      const msg = document.getElementById(f.id + '-err');
+      const isBad = bad.includes(f);
+      if (msg) msg.hidden = !isBad;
+      if (jumpToFirst) f.setAttribute('aria-invalid', String(isBad));
+    });
+    const sum = document.getElementById(formId + '-sum');
+    sum.hidden = bad.length === 0;
+    sum.textContent = bad.length
+      ? '有 ' + bad.length + ' 個必填欄位尚未填寫：' +
+        bad.map((f) => form.querySelector('label[for=' + f.id + ']').textContent).join('、')
+      : '';
+    if (jumpToFirst && bad.length) bad[0].focus();   // 狀態三多的就是這一行
+  });
+}
+validate('f2', { jumpToFirst: false });
+validate('f3', { jumpToFirst: true });
+// 狀態四刻意不掛任何 handler。
+
+// 狀態五：原生驗證照留，只是把「講清楚」那半接回來。
+(function () {
+  const form = document.getElementById('f5');
+  let first = null, queued = false;
+  form.addEventListener('invalid', (e) => {
+    e.preventDefault();                       // 壓掉原生泡泡，改用自己的文字
+    const msg = document.getElementById(e.target.id + '-err');
+    if (msg) msg.hidden = false;
+    e.target.setAttribute('aria-invalid', 'true');
+    if (!first) first = e.target;             // invalid 依文件順序派發，第一個就是第一個
+    if (queued) return;
+    queued = true;
+    // setTimeout 0：等這一輪 invalid 全部派發完，也晚於瀏覽器自己的聚焦，
+    // 否則焦點會被它擺到別的欄位上。
+    setTimeout(() => {
+      const n = form.querySelectorAll('[aria-invalid="true"]').length;
+      const sum = document.getElementById('f5-sum');
+      sum.hidden = false;
+      sum.textContent = '有 ' + n + ' 個必填欄位尚未填寫';
+      first.focus();
+      first = null; queued = false;
+    }, 0);
+  }, true);                                   // 捕獲階段：invalid 不會冒泡
+})();
+</script>
+</body>
+</html>

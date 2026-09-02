@@ -4,6 +4,7 @@ modal-mounted forms by clicking likely trigger buttons.
 """
 from __future__ import annotations
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 
 @dataclass
@@ -250,6 +251,24 @@ def _is_destructive(text: str) -> bool:
     return any(kw in text or kw.lower() in low for kw in _DESTRUCTIVE_KEYWORDS)
 
 
+def _left_the_document(before: str, after: str) -> bool:
+    """Did a click actually navigate, or only move within the same document?
+
+    Compared against the URL as it was *immediately before the click* — not
+    against the page's original address. On the shared-browser path the form
+    probe inherits a page the earlier probes already touched, and the dialog
+    probe activates the skip link, which parks the URL on `#main-content`.
+    Measuring against the original address made that leftover fragment read as
+    "the click navigated away" before any click had happened, so every
+    candidate was reverted and no modal form was ever found. A site with a
+    working skip link broke the probe on every page.
+
+    A fragment-only change is same-document: the modal is still open.
+    """
+    a, b = urlsplit(before), urlsplit(after)
+    return (a.scheme, a.netloc, a.path, a.query) != (b.scheme, b.netloc, b.path, b.query)
+
+
 def _try_open_modal_forms(page, original_url: str, *, max_attempts: int = 3) -> None:
     """Try structural triggers first (ARIA / data attributes), then text hints.
     Click up to max_attempts candidates; revert if URL navigates away.
@@ -276,11 +295,12 @@ def _try_open_modal_forms(page, original_url: str, *, max_attempts: int = 3) -> 
             return
         attempts += 1
         try:
+            before = page.url
             clicked = page.evaluate(_CLICK_BY_INDEX_JS, cand["idx"])
             if not clicked:
                 continue
             page.wait_for_timeout(600)
-            if page.url != original_url:
+            if _left_the_document(before, page.url):
                 page.goto(original_url, wait_until="domcontentloaded", timeout=15000)
                 try:
                     page.wait_for_load_state("networkidle", timeout=3000)

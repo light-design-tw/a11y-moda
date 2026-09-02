@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>頁籤群組的四種狀態</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; margin: 2rem; }
+  h2 { font-size: 1rem; margin: 2rem 0 .5rem; }
+  .row { display: flex; gap: .5rem; }
+  .row > * { padding: .4rem .9rem; border: 1px solid #999; background: #fff;
+             cursor: pointer; font: inherit; }
+  [aria-selected="true"] { background: #0A47B0; color: #fff; }
+  :focus-visible { outline: 3px solid #0A47B0; outline-offset: 2px; }
+  [role="tabpanel"] { border: 1px solid #ccc; padding: .8rem; margin-top: .5rem; }
+</style>
+</head>
+<body>
+
+<h2>狀態一：沒做 — 一排按鈕，沒有任何 role</h2>
+<!-- 預期：GN1240300E 報一則 caveat（class 有 filter 提示 + 4 個短標籤子元素）
+     鍵盤：Tab 停 4 次 -->
+<div class="filters row">
+  <button type="button">全部</button>
+  <button type="button">產品與服務</button>
+  <button type="button">產業洞察</button>
+  <button type="button">教學指南</button>
+</div>
+
+<h2>狀態二：做一半 — 有 role，沒接方向鍵</h2>
+<!-- 預期：GN1240300E 不報（已有 role=tab）
+     鍵盤：Tab 停 1 次，方向鍵沒有任何反應 → 另外三顆從鍵盤消失 -->
+<div class="row" role="tablist" aria-label="做一半">
+  <button type="button" role="tab" aria-selected="true"  tabindex="0"  aria-controls="p2a">全部</button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="p2b">產品與服務</button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="p2c">產業洞察</button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="p2d">教學指南</button>
+</div>
+<div id="p2a" role="tabpanel">面板二</div>
+
+<h2>狀態三：做完整 — roving tabindex + 方向鍵</h2>
+<!-- 預期：GN1240300E 不報
+     鍵盤：Tab 停 1 次；左右鍵循環、Home/End 跳頭尾，選取跟著焦點走 -->
+<div class="row" role="tablist" aria-label="做完整" id="tl3">
+  <button type="button" role="tab" aria-selected="true"  tabindex="0"  aria-controls="p3">全部</button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="p3">產品與服務</button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="p3">產業洞察</button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="p3">教學指南</button>
+</div>
+<div id="p3" role="tabpanel">面板三</div>
+
+<h2>狀態四：沒做，而且沒有任何線索</h2>
+<!-- 預期：GN1240300E 不報 —— class 沒有關鍵字、子元素也沒有 aria-selected/data-tab。
+     這是規則的已知邊界：它靠命名或屬性線索認人，兩個都沒有就認不出來。
+     鍵盤：Tab 停 4 次，跟狀態一完全一樣 -->
+<div class="grp row">
+  <button type="button">全部</button>
+  <button type="button">產品與服務</button>
+  <button type="button">產業洞察</button>
+  <button type="button">教學指南</button>
+</div>
+
+<script>
+// 只有狀態三接方向鍵。狀態二刻意留白，用來示範「做一半」的結果。
+(function () {
+  const tl = document.getElementById('tl3');
+  const tabs = [...tl.querySelectorAll('[role=tab]')];
+  const select = (i) => {
+    tabs.forEach((t, n) => {
+      t.setAttribute('aria-selected', String(n === i));
+      t.tabIndex = n === i ? 0 : -1;
+    });
+    tabs[i].focus();
+  };
+  tl.addEventListener('keydown', (e) => {
+    const cur = tabs.indexOf(document.activeElement);
+    if (cur < 0) return;
+    const map = { ArrowRight: cur + 1, ArrowLeft: cur - 1, Home: 0, End: tabs.length - 1 };
+    if (!(e.key in map)) return;
+    e.preventDefault();
+    select((map[e.key] + tabs.length) % tabs.length);
+  });
+})();
+</script>
+</body>
+</html>

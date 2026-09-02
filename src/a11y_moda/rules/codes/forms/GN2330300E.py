@@ -63,4 +63,3 @@ class RequiredFieldErrorGuidance(Rule):
             report.add(self._issue(
                 message=f"表單 {s.selector} {detail}。本碼要求文字描述與跳轉機制兩者都要有。",
             ))
-            return
