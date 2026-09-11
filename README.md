@@ -209,16 +209,18 @@ a11y-moda site ./dist --allow-file --render --level AA --format html -o dist-aud
 
 **`--dark-mode` (since v0.4.0；v0.4.1 改為自動雙跑)** — 自動跑 **light + dark 兩次**並合併結果。深色主題下才出現的 issue 會在 message 加上 `[深色模式]` 前綴標示。設計系統的對比度 bug 多半藏在深色變體，預設 light 掃描看不到。需搭配 `--render`。
 
-**`--legacy-tls` (since v0.4.6)** — 部分 gov.tw / 企業舊系統還在用 TLS 1.0 + 弱 cipher，Python 3.12+ 預設嚴格握手會炸 `SSLV3_ALERT_HANDSHAKE_FAILURE` 或 `UNSAFE_LEGACY_RENEGOTIATION_DISABLED`。加 `--legacy-tls` 改用 relaxed `SSLContext`（TLS 1.0 floor、SECLEVEL=1、unsafe renegotiation 允許），憑證仍驗證。預設關閉。
+**`--legacy-tls` (since v0.4.6)** — 部分公部門 / 企業舊系統還在用 TLS 1.0 + 弱 cipher，Python 3.12+ 預設嚴格握手會炸 `SSLV3_ALERT_HANDSHAKE_FAILURE` 或 `UNSAFE_LEGACY_RENEGOTIATION_DISABLED`。加 `--legacy-tls` 改用 relaxed `SSLContext`（TLS 1.0 floor、SECLEVEL=1、unsafe renegotiation 允許），憑證仍驗證。預設關閉。
 
 ```bash
-a11y-moda scan https://舊系統.gov.tw --legacy-tls --level AA
+a11y-moda scan https://legacy.example.tw --legacy-tls --level AA
 ```
 
 **新增的 runtime probe (since v0.4.0)** — `--render` 模式下自動跑：
 - **焦點陷阱偵測** (`tools/dialog_probe.py`) — 自動找 hamburger / dialog trigger，按 Tab N 次驗證焦點是否被 trap 在開啟容器內。MODA 對 1.4.1 / 2.4.3 / 2.4.7 的人工審查最常打回的點。
 - **跳到主要內容偵測** — 自動找 skip link、按 Enter，驗證跳轉目標元素有可見焦點指示。
 - **輪播自轉偵測** (`tools/carousel_probe.py`) — 觀察 `transform` / `scrollLeft` 變化判斷是否自動輪播 (~4.5 秒)，無需 class name 白名單，可抓 Wix / Webflow / 自製輪播。
+- **焦點指示器對比** (`CS3241300E`，since v0.6.0) — 聚焦時量框線與其後方色彩的對比是否達 3:1；框線畫在元件外側時與頁面底色比，畫在內側時與元件填色比，由 `outline-offset` 的正負決定。
+- **表單空送不送出瀏覽器不會擋的表單** (since v0.6.0) — 空送檢測只在原生 `required` 會讓瀏覽器攔下時才按送出；遇到 `<form novalidate>` 或只有 `aria-required` 的表單不按，`GN2330300E` 改報 `caveat`，因為拒絕檢查不等於通過。
 
 LLM endpoint 用環境變數 (沒給 `--llm-*` flag 時 fallback)：
 
@@ -229,6 +231,8 @@ export A11Y_LLM_MODEL=gpt-4o-mini
 ```
 
 LLM 結果存本地 cache (`~/.cache/a11y-moda/llm/`)，重跑安全，只有改動的規則重打模型。
+
+沒有提供模型參數時，報告每頁會多一則 `caveat`，說明有多少條規則因此未執行 (since v0.6.0)：未檢查與檢查通過在報告上不會長得一樣。
 
 ## lint vs scan 怎麼選
 

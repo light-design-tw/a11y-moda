@@ -7,7 +7,7 @@ Versioning follows [SemVer](https://semver.org/) — schema may shift before 1.0
 
 ## [Unreleased]
 
-## [0.6.0] — 2026-08-30
+## [0.6.0] — 2026-09-11
 
 > **BREAKING — 檢測碼編號變更。** 兩個 `rule_id` 改名，若你用 `rule_id`
 > 過濾報告、做對帳或寫在腳本裡，請先看下方遷移指引。舊編號不再出現在輸出中，
@@ -40,6 +40,8 @@ Versioning follows [SemVer](https://semver.org/) — schema may shift before 1.0
 
 ### Fixed
 
+- **每一個表單都會被報告，包含對話框裡的。** 表單規則原本在第一個不合格的表單就回傳，同一頁其餘表單不再檢查；
+  表單探針也沒有走進點開對話框才出現的表單。現在逐一報告，並在模態觸發器點擊後離開了本頁時退回原頁再繼續。
 - **表單空送不再送出瀏覽器不會擋的表單。** 空送檢測靠原生 `required` 讓瀏覽器
   攔下提交，但 `<form novalidate>` 會關掉驗證，而 `aria-required="true"`
   從不觸發驗證。這兩種標記下點擊送出鍵會真的送出一筆空資料到對方伺服器。

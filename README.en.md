@@ -218,8 +218,12 @@ a11y-moda scan https://legacy.example.tw --legacy-tls --level AA
 - **Focus-trap probe** (`tools/dialog_probe.py`) — finds hamburger / dialog triggers, clicks each, walks Tab N times, reports whether focus stayed inside the opened container. The most common MODA-audit failure on 1.4.1 / 2.4.3 / 2.4.7.
 - **Skip-link probe** — finds the skip-to-content link, presses Enter, verifies the target element shows a focus indicator.
 - **Carousel motion probe** (`tools/carousel_probe.py`) — observes `transform` / `scrollLeft` for ~4.5s. DOM motion without user interaction = auto-rotating, even for Wix / Webflow / hand-rolled carousels with no library class names.
+- **Focus-indicator contrast** (`CS3241300E`, since v0.6.0) — measures whether the focus ring reaches 3:1 against what sits behind it: the page background when the outline is drawn outside the element, the element's own fill when drawn inside, decided by the sign of `outline-offset`.
+- **Empty-submit probe never submits a form the browser will not block** (since v0.6.0) — the probe only presses submit when native `required` lets the browser intercept; `<form novalidate>` and `aria-required`-only forms are left alone and `GN2330300E` reports `caveat`, because refusing to check is not the same as passing.
 
 `--allow-file` is opt-in. Off by default so a redirect from a public site can't trick the scanner into reading local files. Accepts both POSIX (`/var/www/site/`) and Windows (`D:\dist\index.html`) paths.
+
+When no model parameters are given, every page gets one extra `caveat` stating how many rules did not run for that reason (since v0.6.0) — unchecked and passed must not look the same on the report.
 
 LLM endpoint via env (used when `--llm-*` flags omitted):
 
