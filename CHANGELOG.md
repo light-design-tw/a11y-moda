@@ -7,6 +7,13 @@ Versioning follows [SemVer](https://semver.org/) — schema may shift before 1.0
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-10-02
+
+### Added
+
+- `docs/PLAYBOOK.md` — 用 AI 做出自己領域檢查工具的工作手冊：選一個能驗收的問題、
+  填規則卡、準備四種測例、驗收與交接。README 文件表加入連結。
+
 ### Security
 
 - **掃描端不再被外站導向內網。** 原本只檢查第一個跟最後一個網址，中間的每一跳轉址
@@ -1055,7 +1062,8 @@ First public release on PyPI.
 - Pre-1.0: output schema may change. Pin `==0.1.x` in CI.
 - `pip install` does not download Chromium — run `playwright install chromium` before using `--render`.
 
-[Unreleased]: https://github.com/light-design-tw/a11y-moda/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/light-design-tw/a11y-moda/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.6.1
 [0.6.0]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.6.0
 [0.5.0]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.5.0
 [0.4.7]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.4.7
