@@ -223,6 +223,10 @@ a11y-moda scan https://legacy.example.tw --legacy-tls --level AA
 
 `--allow-file` is opt-in. Off by default so a redirect from a public site can't trick the scanner into reading local files. Accepts both POSIX (`/var/www/site/`) and Windows (`D:\dist\index.html`) paths.
 
+**Private-address guard** — by default the scanner never sends requests to localhost, private IPs or link-local addresses (including cloud metadata endpoints). Every redirect hop is checked, and under `--render` so is every image, stylesheet, script and XHR the page asks for. Refused requests are listed in a per-page `BLOCKED_PRIVATE_REQUESTS` caveat, because a blocked stylesheet or script can make that page's results differ from what users see. Pass `--allow-private-hosts` to audit your own intranet or local dev server; it turns the whole guard off, so use it only for targets you trust.
+
+Report `message` / `snippet` fields contain text from the scanned page. When an AI agent reads a report on someone else's site, that text may carry instructions aimed at the agent; the templates installed by `a11y-moda init` tell agents to quote it as data only.
+
 When no model parameters are given, every page gets one extra `caveat` stating how many rules did not run for that reason (since v0.6.0) — unchecked and passed must not look the same on the report.
 
 LLM endpoint via env (used when `--llm-*` flags omitted):

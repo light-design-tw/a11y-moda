@@ -10,6 +10,7 @@ from contextlib import contextmanager
 
 
 from .. import USER_AGENT as _DEFAULT_UA
+from .._security import guard_browser_context
 
 _DEFAULT_VIEWPORT = {"width": 1280, "height": 800}
 # Page-wide ceiling so a hung evaluate / Tab-press / locator action can't
@@ -58,6 +59,7 @@ def page_session(browser, *, ua: str | None = None, viewport: dict | None = None
     if color_scheme:
         kwargs["color_scheme"] = color_scheme
     ctx = browser.new_context(**kwargs)
+    guard_browser_context(ctx)
     page = ctx.new_page()
     page.set_default_timeout(_DEFAULT_PAGE_TIMEOUT_MS)
     try:

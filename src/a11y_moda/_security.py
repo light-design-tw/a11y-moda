@@ -3,7 +3,9 @@ from __future__ import annotations
 import ipaddress
 import os
 import socket
-from urllib.parse import urlparse
+from contextlib import contextmanager
+from contextvars import ContextVar
+from urllib.parse import urlparse, urlsplit
 
 
 _BLOCKED_HOSTS = {"localhost", "0.0.0.0", "::", "::1", "ip6-localhost", "ip6-loopback"}
@@ -105,3 +107,67 @@ def require_safe_http_url(url: str, *, allow_private: bool | None = None,
     """Raise UnsafeURLError if the URL is not safe."""
     if not is_safe_http_url(url, allow_private=allow_private, allow_file=allow_file):
         raise UnsafeURLError(f"refused unsafe URL (private/loopback/non-http): {url!r}")
+
+
+# Requests refused while scanning one page. A blocked stylesheet or script can
+# change what the rules measure, so the scanner reports them rather than letting
+# "not loaded" read as "no problem".
+_blocked_sink: ContextVar[list[str] | None] = ContextVar("a11y_moda_blocked_sink", default=None)
+
+
+@contextmanager
+def collect_blocked_requests():
+    sink: list[str] = []
+    token = _blocked_sink.set(sink)
+    try:
+        yield sink
+    finally:
+        _blocked_sink.reset(token)
+
+
+def note_blocked(url: str, sink: list[str] | None = None) -> None:
+    if sink is None:
+        sink = _blocked_sink.get()
+    if sink is not None and url not in sink:
+        sink.append(url)
+
+
+def _guard(url: str) -> None:
+    if not is_safe_http_url(url):
+        note_blocked(url)
+        raise UnsafeURLError(f"refused unsafe URL (private/loopback/non-http): {url!r}")
+
+
+# httpx only lets callers inspect the final URL; every intermediate redirect
+# has already been sent by then. A request hook runs before each hop goes out.
+def httpx_guard_hooks() -> dict:
+    return {"request": [lambda request: _guard(str(request.url))]}
+
+
+def httpx_guard_hooks_async() -> dict:
+    async def _hook(request):
+        _guard(str(request.url))
+    return {"request": [_hook]}
+
+
+def guard_browser_context(context) -> None:
+    """Abort any browser request (subresource, redirect, XHR) aimed at a private
+    or loopback host. The sink is bound now because route callbacks are not
+    guaranteed to run in the scanner's context."""
+    sink = _blocked_sink.get()
+    verdicts: dict[tuple[str, str], bool] = {}
+
+    def _handler(route):
+        url = route.request.url
+        parts = urlsplit(url)
+        key = (parts.scheme, parts.hostname or "")
+        ok = verdicts.get(key)
+        if ok is None:
+            ok = verdicts[key] = is_safe_http_url(url)
+        if ok:
+            route.continue_()
+        else:
+            note_blocked(url, sink)
+            route.abort("blockedbyclient")
+
+    context.route("**/*", _handler)

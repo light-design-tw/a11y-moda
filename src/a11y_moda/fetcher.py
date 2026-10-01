@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup
 import httpx
 
 from .models import PageReport
-from ._security import require_safe_http_url, UnsafeURLError
+from ._security import require_safe_http_url, UnsafeURLError, httpx_guard_hooks
 from ._ssl import httpx_verify
 
 
@@ -84,7 +84,7 @@ def fetch_static(url: str, *, timeout: float = 30.0, ua: str = _DEFAULT_UA, lega
         return report, soup, html
     try:
         with httpx.Client(follow_redirects=True, timeout=timeout, headers={"User-Agent": ua},
-                          verify=httpx_verify(legacy_tls)) as cli:
+                          verify=httpx_verify(legacy_tls), event_hooks=httpx_guard_hooks()) as cli:
             r = cli.get(url)
         # Re-validate after redirects — server may bounce us at internal hosts.
         try:

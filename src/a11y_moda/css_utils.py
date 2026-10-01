@@ -12,7 +12,7 @@ import httpx
 import tinycss2
 from bs4 import BeautifulSoup, Tag
 
-from ._security import is_safe_http_url
+from ._security import is_safe_http_url, httpx_guard_hooks, note_blocked
 from ._ssl import httpx_verify
 
 
@@ -32,7 +32,7 @@ def set_legacy_tls(enabled: bool) -> None:
     """
     global _LEGACY_TLS
     if _LEGACY_TLS != enabled:
-        _fetch.cache_clear()
+        _fetch_cached.cache_clear()
         _LEGACY_TLS = enabled
 
 
@@ -46,15 +46,22 @@ class Declaration:
 _STYLESHEET_MAX_BYTES = 5 * 1024 * 1024  # 5 MB per stylesheet — stops a hostile origin pinning hundreds of MB in lru_cache.
 
 
-@lru_cache(maxsize=128)
 def _fetch(url: str) -> str:
     # SSRF guard: a hostile page can plant <link rel="stylesheet"
     # href="http://127.0.0.1:9200/_cluster/state"> to make us pull
-    # internal services. Validate before AND after redirects.
+    # internal services. Checked outside the cache so every page that
+    # references a blocked stylesheet gets it recorded, not just the first.
     if not is_safe_http_url(url):
+        note_blocked(url)
         return ""
+    return _fetch_cached(url)
+
+
+@lru_cache(maxsize=128)
+def _fetch_cached(url: str) -> str:
     try:
-        with httpx.Client(follow_redirects=True, timeout=10.0, verify=httpx_verify(_LEGACY_TLS)) as cli:
+        with httpx.Client(follow_redirects=True, timeout=10.0, verify=httpx_verify(_LEGACY_TLS),
+                          event_hooks=httpx_guard_hooks()) as cli:
             with cli.stream("GET", url) as r:
                 if r.status_code != 200 or not is_safe_http_url(str(r.url)):
                     return ""

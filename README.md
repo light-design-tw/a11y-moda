@@ -207,6 +207,10 @@ a11y-moda site ./dist --allow-file --render --level AA --format html -o dist-aud
 
 `--allow-file` opt-in 才放行 `file://`。預設關閉，避免外部 redirect 騙工具讀本地檔。Windows 反斜線路徑 (`D:\dist\index.html`) 跟 POSIX 路徑都接受。
 
+**內網位址防護** — 預設不讓掃描端對 localhost、私有 IP、link-local（含雲端 metadata 端點）發請求：每一跳轉址都檢查，`--render` 時頁面要載入的圖片、樣式表、腳本、XHR 也一樣。被擋下的請求會在該頁留一則 `BLOCKED_PRIVATE_REQUESTS` caveat 並列出網址，因為被擋的若是樣式表或腳本，該頁結果可能與實際畫面不同。掃自己的內網或本機開發站時加 `--allow-private-hosts`；這個旗標會關掉全部內網防護，只對信任的目標使用。
+
+報告的 `message` / `snippet` 含被掃頁面的文字。讓 AI agent 讀外站報告時，那段文字可能夾帶寫給 agent 的指令；`a11y-moda init` 提供的整合範本已要求 agent 只把它當資料引用。
+
 **`--dark-mode` (since v0.4.0；v0.4.1 改為自動雙跑)** — 自動跑 **light + dark 兩次**並合併結果。深色主題下才出現的 issue 會在 message 加上 `[深色模式]` 前綴標示。設計系統的對比度 bug 多半藏在深色變體，預設 light 掃描看不到。需搭配 `--render`。
 
 **`--legacy-tls` (since v0.4.6)** — 部分公部門 / 企業舊系統還在用 TLS 1.0 + 弱 cipher，Python 3.12+ 預設嚴格握手會炸 `SSLV3_ALERT_HANDSHAKE_FAILURE` 或 `UNSAFE_LEGACY_RENEGOTIATION_DISABLED`。加 `--legacy-tls` 改用 relaxed `SSLContext`（TLS 1.0 floor、SECLEVEL=1、unsafe renegotiation 允許），憑證仍驗證。預設關閉。

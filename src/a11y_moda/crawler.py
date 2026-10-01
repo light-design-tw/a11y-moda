@@ -21,7 +21,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from . import USER_AGENT
-from ._security import is_safe_http_url
+from ._security import is_safe_http_url, guard_browser_context, httpx_guard_hooks, httpx_guard_hooks_async
 from ._ssl import httpx_verify
 
 
@@ -111,7 +111,8 @@ async def _probe_sitemap_html_candidates(base: str, *, timeout: float = 5.0, leg
     root = f"{parsed.scheme}://{parsed.netloc}"
     found: list[str] = []
     seen: set[str] = set()
-    async with httpx.AsyncClient(follow_redirects=True, timeout=timeout, verify=httpx_verify(legacy_tls)) as cli:
+    async with httpx.AsyncClient(follow_redirects=True, timeout=timeout, verify=httpx_verify(legacy_tls),
+                                 event_hooks=httpx_guard_hooks_async()) as cli:
         for path in _SITEMAP_HTML_PATHS:
             url = f"{root}{path}"
             try:
@@ -140,7 +141,8 @@ async def fetch_sitemap(base: str, *, timeout: float = 15.0, legacy_tls: bool = 
     root = f"{parsed.scheme}://{parsed.netloc}"
     candidates = [f"{root}/sitemap.xml", f"{root}/sitemap_index.xml", f"{root}/sitemap.xml.gz"]
     urls: list[str] = []
-    async with httpx.AsyncClient(follow_redirects=True, timeout=timeout, verify=httpx_verify(legacy_tls)) as cli:
+    async with httpx.AsyncClient(follow_redirects=True, timeout=timeout, verify=httpx_verify(legacy_tls),
+                                 event_hooks=httpx_guard_hooks_async()) as cli:
         for c in candidates:
             text = await _fetch_with_cap(cli, c, max_bytes=_SITEMAP_MAX_BYTES)
             if not text or not text.strip().startswith("<"):
@@ -219,6 +221,7 @@ def crawl(
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             ctx = browser.new_context(user_agent=ua)
+            guard_browser_context(ctx)
             page = ctx.new_page()
             while queue and len(found) < max_pages:
                 if max_seconds and time.monotonic() - started > max_seconds:
@@ -241,7 +244,7 @@ def crawl(
         return found
 
     with httpx.Client(follow_redirects=True, timeout=timeout, headers={"User-Agent": ua},
-                      verify=httpx_verify(legacy_tls)) as cli:
+                      verify=httpx_verify(legacy_tls), event_hooks=httpx_guard_hooks()) as cli:
         while queue and len(found) < max_pages:
             if max_seconds and time.monotonic() - started > max_seconds:
                 break

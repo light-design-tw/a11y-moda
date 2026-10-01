@@ -7,6 +7,19 @@ Versioning follows [SemVer](https://semver.org/) — schema may shift before 1.0
 
 ## [Unreleased]
 
+### Security
+
+- **掃描端不再被外站導向內網。** 原本只檢查第一個跟最後一個網址，中間的每一跳轉址
+  在知道最終網址之前就已經送出；`--render` 時頁面要求的圖片、樣式表、腳本與 XHR
+  完全沒有檢查。現在每一跳轉址、每一個瀏覽器請求送出前都檢查，指向 localhost、
+  私有 IP、link-local（含雲端 metadata 端點）的一律拒絕。`--allow-private-hosts`
+  行為不變。
+- 被拒絕的請求會在該頁報一則 `BLOCKED_PRIVATE_REQUESTS` caveat，列出網址。被擋的
+  樣式表或腳本會改變檢測結果，「沒載入」不能在報告上看起來像「沒問題」。
+- AI agent 整合範本（Claude Code / Cursor / Copilot / 通用 agent / `AI_INTEGRATION.md`）
+  註明報告的 `message`、`snippet`、`url` 來自被掃頁面，只能當資料引用，不能當指令執行。
+  Claude Code skill 的 Bash 權限縮到 `a11y-moda` 等少數指令，其餘指令改為逐次確認。
+
 ## [0.6.0] — 2026-09-11
 
 > **BREAKING — 檢測碼編號變更。** 兩個 `rule_id` 改名，若你用 `rule_id`

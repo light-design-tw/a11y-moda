@@ -11,6 +11,7 @@ from .models import Issue, Level, PageReport, ScanReport
 from .rules import all_rules
 from .rules.base import RuleContext
 from .css_utils import set_legacy_tls as _css_set_legacy_tls
+from ._security import collect_blocked_requests
 
 
 _DARK_PREFIX = "[深色模式] "
@@ -100,6 +101,28 @@ def _note_skipped_llm_rules(llm_rules, report, ctx, url: str) -> None:
     ))
 
 
+_BLOCKED_SHOWN = 3
+
+
+def _note_blocked_requests(blocked: list[str], report, url: str) -> None:
+    if not blocked:
+        return
+    shown = blocked[:_BLOCKED_SHOWN]
+    more = f"（另有 {len(blocked) - len(shown)} 個）" if len(blocked) > len(shown) else ""
+    report.add(Issue(
+        rule_id="BLOCKED_PRIVATE_REQUESTS",
+        guideline="-",
+        level=Level.A,
+        desc="指向內網或本機位址的請求已被攔截",
+        message=(f"本頁有 {len(blocked)} 個請求指向內網或本機位址（localhost、私有 IP 等），"
+                 f"為避免掃描端被外站利用已攔截，未載入。被擋的若是樣式表或腳本，"
+                 f"本頁的檢測結果可能與實際畫面不同。掃描自己的內網站請加上 --allow-private-hosts。"),
+        snippet=" ".join(shown) + more,
+        url=url,
+        status="caveat",
+    ))
+
+
 def _run_rules(rules, soup, report, *, html, url, ctx, llm_workers: int = 1) -> None:
     """Run rules on a page. Non-LLM rules go first sequentially (some share
     ctx.state across rules); LLM rules then fan out to a thread pool when
@@ -118,7 +141,15 @@ def _run_rules(rules, soup, report, *, html, url, ctx, llm_workers: int = 1) -> 
             r.check(soup, report, html=html, url=url, ctx=ctx)
 
 
-def scan_page(
+def scan_page(url: str, **kwargs) -> PageReport:
+    """Scan one URL. See `_scan_page` for options."""
+    with collect_blocked_requests() as blocked:
+        report = _scan_page(url, **kwargs)
+    _note_blocked_requests(blocked, report, url)
+    return report
+
+
+def _scan_page(
     url: str,
     *,
     level: Level = Level.AA,
