@@ -274,6 +274,7 @@ a11y-moda init <ide> --force      # 覆蓋既有檔案
 | 文件 | 用途 |
 |---|---|
 | [`docs/AI_INTEGRATION.md`](./docs/AI_INTEGRATION.md) | 通用 AI agent 整合指南 (任何能呼 CLI 的 LLM)。含 JSON schema、flag 決策樹、各 IDE 範本 |
+| [AI 協作開發工作手冊](https://github.com/light-design-tw/a11y-moda/blob/main/docs/PLAYBOOK.md) | 給人的方法：選題、定判準、準備測例、驗收與交接，從一條領域規則開始 |
 | [`src/a11y_moda/_examples/`](./src/a11y_moda/_examples/) | 5 個 IDE / agent 整合範本 (claude-code-skill / cursor / copilot / aider / generic-agent)，由 `a11y-moda init` 自動分發 |
 
 > Claude Code skill 從 v0.3.2 起 description 改寫過，trigger 準確率經 90 次冷啟動 benchmark 量測達 90% (vs v0.3.1 的 53%)。已裝過的用戶請跑 `a11y-moda init claude-code --force` 升級。

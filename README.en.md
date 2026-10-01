@@ -271,6 +271,7 @@ a11y-moda init <ide> --force      # overwrite existing file
 ```
 
 - [`docs/AI_INTEGRATION.md`](./docs/AI_INTEGRATION.md) — platform-agnostic guide (any CLI-capable LLM agent). Includes JSON schema, flag decision tree, per-IDE templates.
+- [`docs/PLAYBOOK.md`](https://github.com/light-design-tw/a11y-moda/blob/main/docs/PLAYBOOK.md) (Traditional Chinese) — the method for people: pick a checkable problem, write the criteria, prepare test cases, then verify and hand over, starting from one domain rule.
 - [`src/a11y_moda/_examples/`](./src/a11y_moda/_examples/) — 5 bundled integration templates (claude-code-skill / cursor / copilot / aider / generic-agent). Auto-distributed by `a11y-moda init`.
 
 > The Claude Code skill `description` was rewritten in v0.3.2 — trigger accuracy measured 90% in a 90-prompt cold-start benchmark (vs 53% in v0.3.1). Existing installs upgrade with `a11y-moda init claude-code --force`.
