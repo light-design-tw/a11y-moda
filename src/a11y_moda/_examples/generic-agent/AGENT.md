@@ -152,7 +152,7 @@ Common `caveat` causes:
    Violation is in code from `<origin>` (e.g. `googleapis.com`). User
    declares in MODA 申請備註欄 (WCAG 2.1 §5.4 Partial Conformance);
    does NOT edit `node_modules/<origin>/...`.
-3. **LLM unavailable** — rule needs LLM judgement, none configured. Don't
+3. **`LLM_NOT_CONFIGURED`** — one caveat per page counting the model-judged rules that did not run. Don't
    suggest setting up LLM unless user asks.
 4. **`BLOCKED_PRIVATE_REQUESTS`** — the page asked for localhost / private-IP
    resources and the scanner refused; that page's results may be incomplete.

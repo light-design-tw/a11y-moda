@@ -289,7 +289,7 @@ Destructive keywords (付款 / delete / unsubscribe / cancel) are always skipped
 
 The only time to mention LLM:
 - User explicitly asks "why are there so many caveats" or "how do I get fewer caveats" → then explain LLM is an option (env vars below).
-- Caveats with `message` containing `LLM unavailable` should be **filtered out of the surfaced caveat list** (collapse into a single line: "ℹ️ N additional rules require LLM judgement, not currently configured"). Don't enumerate them by `rule_id`.
+- The `LLM_NOT_CONFIGURED` caveat (one per page) should be **filtered out of the surfaced caveat list** (collapse into a single line: "ℹ️ N additional rules require LLM judgement, not currently configured"). Don't enumerate them by `rule_id`.
 
 ```
 env vars (lowest precedence) — user sets once globally:
@@ -409,7 +409,7 @@ Lint adds two fields not present in `scan` output: `line` and `col` (1-based). I
 | `status` | enum | See §5.1 |
 | `fetch_error` | string | Non-empty when the URL itself failed to load (network error, 4xx/5xx) |
 
-### 5.1 Status enum (CRITICAL — read before triaging)
+### 5.1 Status enum (read before triaging)
 
 | Status | Meaning | AI action |
 |---|---|---|
@@ -714,10 +714,11 @@ their codebase.
 
 - Do NOT add `--probe-modals` on production URLs (can trigger booking /
   billing / analytics events).
-- Do NOT recommend editing JSX source for issues — `a11y-moda` audits rendered
-  DOM. For source-level lint, recommend `eslint-plugin-jsx-a11y` instead.
+- Do NOT recommend editing JSX source for issues found by `scan` / `site` — they
+  audit rendered DOM. For source-level checks use `a11y-moda lint`, alongside
+  `eslint-plugin-jsx-a11y` if wanted (it has no MODA rule_id mapping).
 - Do NOT prompt the user to set up an LLM endpoint before scanning. LLM is
-  optional; ~70% of AAA rules + 100% of A/AA rules run without it.
+  optional; about 70% of rules run without it.
 
 For full reference: https://github.com/light-design-tw/a11y-moda/blob/main/docs/AI_INTEGRATION.md
 ```

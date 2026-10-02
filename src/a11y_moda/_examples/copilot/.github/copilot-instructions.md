@@ -85,7 +85,7 @@ detect violations (CLI exits 0 even when issues found); read
 | `status` | Action |
 |---|---|
 | `fail` | Suggest a code fix. |
-| `caveat` / `needs_human` | "Needs review"; do NOT auto-fix. Possible causes: cross-file wiring lint can't see; third-party violation; LLM unavailable. |
+| `caveat` / `needs_human` | "Needs review"; do NOT auto-fix. Possible causes: cross-file wiring lint can't see; third-party violation; no model configured (`LLM_NOT_CONFIGURED`). |
 | `info` | Mention only if relevant. |
 | `pass` / `not_applicable` | Don't surface. |
 

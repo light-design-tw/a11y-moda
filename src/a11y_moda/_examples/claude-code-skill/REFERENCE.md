@@ -34,8 +34,8 @@ covered by SKILL.md §1-§8 directly.
 | HTTP 5xx in `fetch_error` | Target server error | Not our problem; report to user, don't auto-retry |
 | `SSLV3_ALERT_HANDSHAKE_FAILURE` or `UNSAFE_LEGACY_RENEGOTIATION_DISABLED` | Target uses legacy TLS (1.0 / weak ciphers); Python 3.12+ rejects by default | Add `--legacy-tls` and retry. Common on older gov.tw / enterprise infra |
 | `certificate verify failed` (no other detail) | Often NOT an expired cert. Python 3.13 enables `VERIFY_X509_STRICT`, which rejects chains that omit RFC 5280 details — a CA cert with no Subject Key Identifier is the usual one | Add `--legacy-tls` and retry **before** telling the user their certificate is broken. It clears the strict flag while still verifying chain + hostname. Still failing → the chain really is broken on their side |
-| `caveat: LLM unavailable` | No LLM env vars (default) | NOT an error. Filter from main report (SKILL §7). Don't suggest setup unless user asks |
-| `caveat: LLM error: <msg>` | LLM endpoint configured but returned error | Mention to user once: "LLM at `<base_url>` returned `<msg>`; affected N rules fell back to caveat" |
+| `caveat` with `rule_id: LLM_NOT_CONFIGURED` | No LLM env vars (default) | NOT an error. Filter from main report (SKILL §7). Don't suggest setup unless user asks |
+| `caveat: LLM err: <msg>` / `Vision LLM err: <msg>` | LLM endpoint configured but returned error | Mention to user once: "LLM at `<base_url>` returned `<msg>`; affected N rules fell back to caveat" |
 | Skill fails to find `a11y-moda` binary | Not installed / not on PATH | Tell user: `pip install a11y-moda` (mention venv if they're in one) |
 
 ---
@@ -87,7 +87,7 @@ Mention LLM **only** if user explicitly asks one of:
 
 ### Quick answer
 
-`a11y-moda` runs ~70% of AAA rules + 100% of A/AA rules without any LLM. The remaining E (extension / human-judgement) rules — form-label semantics, heading nesting, alt-text quality — produce `caveat: LLM unavailable` when no LLM endpoint is configured.
+`a11y-moda` runs about 70% of its rules without any LLM. The remaining E (extension / human-judgement) rules — form-label semantics, heading nesting, alt-text quality — do not run when no LLM endpoint is configured; each page reports how many were skipped in one `LLM_NOT_CONFIGURED` caveat.
 
 To enable, set env vars (any OpenAI-compatible endpoint):
 

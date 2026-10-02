@@ -95,7 +95,7 @@ Always parse JSON. Never rely on exit code to detect violations — read
 | `status` | Action |
 |---|---|
 | `fail` | Confirmed violation. Fix in code. |
-| `caveat` / `needs_human` | AST/runtime cannot conclude. Surface as "needs review"; **do NOT** auto-fix. Common causes: cross-file wiring lint can't see; third-party CSS; LLM unavailable. |
+| `caveat` / `needs_human` | AST/runtime cannot conclude. Surface as "needs review"; **do NOT** auto-fix. Common causes: cross-file wiring lint can't see; third-party CSS; no model configured (`LLM_NOT_CONFIGURED`). |
 | `info` | Stylistic. Mention only if relevant. |
 | `pass` / `not_applicable` | Don't surface. |
 
@@ -122,6 +122,6 @@ user as a suspicious finding.
 - Auto-install playwright. The CLI prints a clear install command if
   `--render` needs it; let the user run it.
 - Suggest setting up an LLM endpoint before scanning. LLM is optional;
-  ~70% of AAA rules + 100% of A/AA rules run without it.
+  about 70% of rules run without it.
 - Recommend `eslint-plugin-jsx-a11y` over `a11y-moda lint`. Use them
   together — eslint plugin has no MODA rule_id mapping; a11y-moda does.
