@@ -28,6 +28,7 @@
 - [lint vs scan — which one?](#lint-vs-scan--which-one)
 - [AI agent integration](#ai-agent-integration)
 - [Coverage highlights](#coverage-highlights)
+- [Background](#background)
 - [License](#license)
 
 
@@ -288,6 +289,10 @@ a11y-moda init <ide> --force      # overwrite existing file
 - LLM endpoint can point to local models — request data stays on your network
 
 See the [中文 README](./README.md) for the full rule mechanism breakdown, command reference, and rule-authoring guide.
+
+## Background
+
+The design decisions behind this tool — how rules are split, how thresholds were chosen, what is delegated to an LLM, and where the tool itself got things wrong — are documented in a 30-part article series (Traditional Chinese): [前端不寫 Python，照樣 ship 一把網頁無障礙 CLI](https://ithelp.ithome.com.tw/users/20183618/ironman/9244). The series received an Excellence Award (優選) in the Modern Web category of the [2026 iThome Ironman Contest](https://ithelp.ithome.com.tw/2026ironman/reward).
 
 ## License
 

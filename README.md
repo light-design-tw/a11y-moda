@@ -29,6 +29,7 @@
 - [MODA AAA 自評涵蓋率 (20/20)](#moda-aaa-自評涵蓋率-2020)
 - [指令參考](#指令參考)
 - [規則怎麼運作](#規則怎麼運作)
+- [開發歷程](#開發歷程)
 - [專案狀態](#專案狀態)
 
 
@@ -415,6 +416,10 @@ class MyRule(Rule):
 </details>
 
 `lint` 規則放 `src/a11y_moda/lint/codes/<主題>/<RULE_ID>.py`，layout 跟 `rules/codes/` 平行。
+
+## 開發歷程
+
+這個工具的設計取捨記錄在 30 篇系列文章〈[前端不寫 Python，照樣 ship 一把網頁無障礙 CLI](https://ithelp.ithome.com.tw/users/20183618/ironman/9244)〉裡：規則怎麼切、判準與閾值怎麼定、哪些交給 LLM、工具自己錯在哪。該系列獲 [2026 iThome 鐵人賽](https://ithelp.ithome.com.tw/2026ironman/reward) Modern Web 組優選。
 
 ## 專案狀態
 
