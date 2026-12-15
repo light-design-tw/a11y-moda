@@ -1,5 +1,10 @@
 # a11y-moda
 
+> ⚠️ **v0.7.0 起 `--spec` 預設改為 `115.11`（原本是 `both`）。** 規範 115.11 已於 2026-11-30 生效，
+> 預設報告只依 115.11 判定，不再列 110.07 才有的檢測碼，JSON 也不含
+> `spec_baselines.baselines["110.07"]` 與 `switch_impact`。**要跟 0.6.x 一樣同時看兩版，加 `--spec both`。**
+> 用舊版產生的 baseline JSON 做 diff 時，數字會因此變少，並不是修好了。詳見 [CHANGELOG](./CHANGELOG.md)。
+
 > ⚠️ **v0.6.0 檢測碼編號變更。** `HM1130103C_1` → `HM1130103C`（`<optgroup>` 分組）、
 > `HM1130103C` → `HM1130105C`（`<fieldset>` / `<legend>`，兩半合併）。
 > 若你用 `rule_id` 過濾報告或做對帳，**過濾條件沒改會安靜地漏掉這些項目**。
@@ -25,7 +30,7 @@
 - [`scan` / `site` — 部署前 / 上線後掃](#scan--site--部署前--上線後掃-渲染-dom)
 - [判定基準（115.11 換版）](#判定基準11511-換版)
 - [lint vs scan 怎麼選](#lint-vs-scan-怎麼選)
-- [AI 協作整合 (Claude Code / Cursor / Copilot / Aider)](#ai-協作整合-claude-code--cursor--copilot--aider)
+- [AI 協作整合 (Claude Code / Cursor / Copilot / Aider / AGENTS.md)](#ai-協作整合-claude-code--cursor--copilot--aider--agentsmd)
 - [MODA AAA 自評涵蓋率 (20/20)](#moda-aaa-自評涵蓋率-2020)
 - [指令參考](#指令參考)
 - [規則怎麼運作](#規則怎麼運作)
@@ -33,42 +38,53 @@
 - [專案狀態](#專案狀態)
 
 
-### 判定基準（115.11 換版）
+### 判定基準（115.11 與 110.07）
 
-MODA「網站無障礙規範」115.11 自 **2026-11-30** 起適用，取代現行的 110.07。
-換版期間「幾條不過」有兩個答案，所以報告**同時給兩個基準**：
+MODA「網站無障礙規範」115.11 自 **2026-11-30** 起適用，取代 110.07。
+兩版的檢測碼表不同，「幾條不過」要看依哪一版算。
+
+**預設依 115.11 判定**（v0.7.0 起；0.6.x 的預設是兩版都給）：
+
+```
+判定基準
+  115.11（2026-11-30 起適用）   🔴 15 fail · 🟡 27 info · ⚠️ 6 caveat（涵蓋 16 條檢測碼）
+```
+
+之前依 110.07 檢測過的網站，想知道數字為什麼變了，加 `--spec both`，報告會把兩版並列，並列出差在哪幾條：
 
 ```
 判定基準
   115.11（2026-11-30 起適用）（主）   🔴 15 fail · 🟡 27 info · ⚠️ 6 caveat（涵蓋 16 條檢測碼）
-  110.07（現行，至 2026-11-29）       🔴 18 fail · 🟡 27 info · ⚠️ 6 caveat（涵蓋 17 條檢測碼）
+  110.07（適用至 2026-11-29）         🔴 18 fail · 🟡 27 info · ⚠️ 6 caveat（涵蓋 17 條檢測碼）
 
 換版影響
   2026-11-30 起不再適用：GN1210101E ×3
 ```
 
-**「換版影響」那段回答的是「11/30 之後我會變怎樣」** —— 一次掃描就答完，不必為了換分母重跑。
-
-要單一版本的報告（例如送件）就加 `--spec`：
-
 ```bash
-a11y-moda site <URL> --spec 115.11   # 只留 115.11 公布的檢測碼
-a11y-moda site <URL> --spec 110.07   # 只留現行版；扣掉 115.11 才新增的
-a11y-moda site <URL>                 # 預設 both，兩個基準都給
+a11y-moda site <URL>                 # 預設 115.11，只列 115.11 公布的檢測碼
+a11y-moda site <URL> --spec both     # 兩版並列，加上換版影響
+a11y-moda site <URL> --spec 110.07   # 只依舊版；扣掉 115.11 才新增的
 ```
 
-**掃描行為完全相同，`--spec` 只過濾報告**，所以換基準不需要重掃。
+**不管選哪個，跑的規則都一樣，`--spec` 只決定報告列出哪些。**
+
+從 0.6.x 升級要注意：
+
+- 預設報告不再列 115.11 已移除的 4 條舊碼，fail 數可能變少，這不代表修好了。
+- JSON 的 `spec_baselines.baselines["110.07"]` 與 `switch_impact` 只有 `--spec both` 才有；預設時前者不存在、後者是 `null`。有程式讀這兩個欄位的話，加上 `--spec both`。
+- 拿 0.6.x 產生的 baseline JSON 來 diff，請兩邊都用同一個 `--spec`。
 
 三類碼的處理：
 
 | 類別 | 條數 | 計入 |
 |---|---|---|
 | 115.11 公布 | 135 | 115.11 基準；兩版共通的也計入 110.07 |
-| 110.07 公布、115.11 已移除 | 4 | 只計入 110.07 基準 |
+| 110.07 公布、115.11 已移除 | 4 | 只計入 110.07 基準（`--spec both` 或 `--spec 110.07` 才列出） |
 | 自訂稽核項（非 MODA 公布碼） | 6 | **不計入任一基準**，獨立列出 |
 
 自訂項（`H309204`、`MT309203` 等）刻意不進合規統計 —— 混進去那個數字就沒辦法對規範核帳。
-JSON 每筆 issue 都帶 `spec` 欄位，`site_summary` 旁邊有 `spec_baselines`。
+JSON 每筆 issue 都帶 `spec` 欄位，`site_summary` 旁邊有 `spec_baselines`（`view` 欄位寫明這份報告依哪一版）。
 
 ## 為什麼做這個
 
@@ -253,7 +269,7 @@ LLM 結果存本地 cache (`~/.cache/a11y-moda/llm/`)，重跑安全，只有改
 
 簡單規則：**寫程式時 `lint`，部署 / 驗收時 `scan`**。同一個 rule_id namespace，issue 可交叉對照。
 
-## AI 協作整合 (Claude Code / Cursor / Copilot / Aider)
+## AI 協作整合 (Claude Code / Cursor / Copilot / Aider / AGENTS.md)
 
 a11y-moda 設計上對 AI agent 友善 — 穩定 JSON schema、`status` enum 三態 (`fail` / `caveat` / `pass`)、第三方資源 `[third-party: <origin>]` 前綴等都有規範。讓 AI 邊寫 code 邊掃 a11y、邊修邊重驗，並在寫之前查規則。
 
@@ -264,6 +280,7 @@ a11y-moda init claude-code        # → ~/.claude/skills/a11y-moda/
 a11y-moda init cursor             # → ./.cursorrules
 a11y-moda init copilot            # → ./.github/copilot-instructions.md
 a11y-moda init aider              # → ./.aider.conf.yml
+a11y-moda init agents-md          # → ./AGENTS.md (Codex / Cursor / Copilot agent / Gemini CLI 等共用)
 a11y-moda init agent              # → stdout (paste 進你的 agent system prompt)
 a11y-moda init --list             # 列所有可裝的 IDE / agent
 a11y-moda init <ide> --print      # 預覽不寫入
@@ -274,9 +291,9 @@ a11y-moda init <ide> --force      # 覆蓋既有檔案
 
 | 文件 | 用途 |
 |---|---|
-| [`docs/AI_INTEGRATION.md`](./docs/AI_INTEGRATION.md) | 通用 AI agent 整合指南 (任何能呼 CLI 的 LLM)。含 JSON schema、flag 決策樹、各 IDE 範本 |
+| [`docs/AI_INTEGRATION.md`](https://github.com/light-design-tw/a11y-moda/blob/main/docs/AI_INTEGRATION.md) | 通用 AI agent 整合指南 (任何能呼 CLI 的 LLM)。含 JSON schema、flag 決策樹、各 IDE 範本 |
 | [AI 協作開發工作手冊](https://github.com/light-design-tw/a11y-moda/blob/main/docs/PLAYBOOK.md) | 給人的方法：選題、定判準、準備測例、驗收與交接，從一條領域規則開始 |
-| [`src/a11y_moda/_examples/`](./src/a11y_moda/_examples/) | 5 個 IDE / agent 整合範本 (claude-code-skill / cursor / copilot / aider / generic-agent)，由 `a11y-moda init` 自動分發 |
+| [`src/a11y_moda/_examples/`](https://github.com/light-design-tw/a11y-moda/tree/main/src/a11y_moda/_examples) | 5 份 IDE / agent 整合範本 (claude-code-skill / cursor / copilot / aider / generic-agent)，由 `a11y-moda init` 自動分發；generic-agent 同時供 `init agents-md` 與 `init agent` 使用 |
 
 > Claude Code skill 從 v0.3.2 起 description 改寫過，trigger 準確率經 90 次冷啟動 benchmark 量測達 90% (vs v0.3.1 的 53%)。已裝過的用戶請跑 `a11y-moda init claude-code --force` 升級。
 

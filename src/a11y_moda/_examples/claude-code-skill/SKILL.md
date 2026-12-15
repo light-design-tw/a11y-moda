@@ -22,7 +22,7 @@ Two roles:
 2. **Audit** — run `a11y-moda lint` (source) / `scan` (page) / `site`
    (whole site) to find violations in existing code.
 
-The same `rule_id` namespace (HM/GN/CS/AR/FA/SC) spans both roles.
+The same `rule_id` namespace (HM/GN/CS/AR/FA/SC/ME) spans both roles.
 
 **For edge cases not covered here, Read `REFERENCE.md` in this skill directory.**
 
@@ -174,34 +174,45 @@ Apply each row independently.
 | Production scan, be polite | `--rps 1 --delay 0.5` |
 | Site mode page cap (default 30) | `--max-pages N` |
 | Fetch failed with any TLS / certificate error | `--legacy-tls` (see below) |
-| User asks for one specification version only | `--spec 115.11` or `--spec 110.07` (see below) |
+| User asks how the site did under 110.07, or why numbers moved since the old audit | `--spec both` (see below) |
+| Site has a dark theme / user mentions 深色模式 | `--dark-mode` (needs `--render`; scans light then dark, dark-only findings tagged `[深色模式]`) |
 
 ### Reporting the judgement baseline
 
-MODA replaces specification 110.07 with 115.11 on **2026-11-30**, so during the
-changeover "how many did I fail" has two answers. Every scan reports both:
+MODA specification 115.11 applies from **2026-11-30**; 110.07 applied until
+2026-11-29. The two publish different code tables, so "how many did I fail"
+depends on the version. Since v0.7.0 reports are judged against 115.11 by
+default:
 
 ```
-spec_baselines.baselines["115.11"]   codes 115.11 publishes            (primary)
-spec_baselines.baselines["110.07"]   current version, to 2026-11-29
+spec_baselines.view                  "115.11" (default) | "110.07" | "both"
+spec_baselines.baselines["115.11"]   codes 115.11 publishes
 spec_baselines.baselines["local"]    our own audit items, neither version
-spec_baselines.switch_impact         what appears / disappears on 2026-11-30
 ```
 
-**Always state which baseline a number came from.** "15 fail" alone is not
-answerable — the same scan is 18 under the other version.
+With `--spec both` the report also carries:
 
-Lead with 115.11: it is where every site ends up. Mention 110.07 when it
-differs, and always surface `switch_impact` — "what changes on 2026-11-30" is
-usually the question behind the question.
+```
+spec_baselines.baselines["110.07"]   previous version, applied to 2026-11-29
+spec_baselines.switch_impact         what differs between the two versions
+```
+
+Without `--spec both`, `baselines["110.07"]` is absent and `switch_impact` is
+`null` — do not read them.
+
+**Always state which version a number came from.** "15 fail" alone is not
+answerable — the same site can be 18 under 110.07.
+
+Report 115.11: it is the version in force. Run `--spec both` when the user
+asks about the old version or why their numbers moved, and use
+`switch_impact` to explain the difference.
 
 `baselines["local"]` counts codes MODA does not publish (`H309204`,
 `MT309203`, …). Never fold them into a compliance total; report them on their
 own line.
 
-Add `--spec` only when the user wants a single-version report, typically for a
-certification submission. Scanning is identical either way — the flag filters
-the report — so a baseline change never needs a re-scan.
+`--spec 110.07` judges against the old version only. The rules that run are
+identical under every `--spec` value — the flag filters the report.
 
 ### When to use `--legacy-tls`
 

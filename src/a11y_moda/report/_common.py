@@ -47,8 +47,10 @@ def spec_lines(scan) -> list[tuple[str, str]]:
     base = b["baselines"]
     out: list[tuple[str, str]] = []
     for key in ("115.11", "110.07"):
+        if key not in base:
+            continue                     # --spec 只選一版時，另一版不列
         d = base[key]
-        mark = "（主）" if key == b["headline"] else ""
+        mark = "（主）" if b["view"] == "both" and key == b["headline"] else ""
         out.append((f'{d["label"]}{mark}',
                     f'🔴 {d["fail"]} fail · 🟡 {d["info"]} info · ⚠️ {d["caveat"]} caveat'
                     f'（涵蓋 {d["rules"]} 條檢測碼）'))
@@ -65,6 +67,10 @@ def spec_switch_lines(scan) -> list[str]:
     from ._aggregate import spec_baselines
     b = spec_baselines(scan)
     imp = b["switch_impact"]
+    if imp is None:
+        other = "110.07" if b["view"] == "115.11" else "115.11"
+        return [f'本報告只依 {b["view"]} 判定。要對照 {other} 以及兩版的差異，'
+                f'請加 --spec both。']
     out: list[str] = []
     if imp["retired"]:
         items = " · ".join(f'{r["rule_id"]} ×{r["count"]}' for r in imp["retired"])

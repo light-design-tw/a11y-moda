@@ -5,7 +5,8 @@ chatting in this repo. Place this file there.
 
 Use the `a11y-moda` Python CLI for Taiwan MODA accessibility checks.
 Audits **rendered DOM** (`scan` / `site`) and **source code** (`lint`)
-against MODA rule_id (HM/GN/CS/AR/FA/SC) mapped to WCAG 2.1.
+against MODA rule_id (HM/GN/CS/AR/FA/SC/ME) mapped to WCAG 2.1 / 2.2
+(MODA specification 115.11).
 
 Authoritative spec: [`docs/AI_INTEGRATION.md`](https://github.com/light-design-tw/a11y-moda/blob/main/docs/AI_INTEGRATION.md).
 
@@ -79,6 +80,26 @@ a11y-moda site https://example.com --level AA --max-pages 30 \
 Always use `--format json` and parse output. Never rely on exit code to
 detect violations (CLI exits 0 even when issues found); read
 `summary.fail` from JSON.
+
+## Which specification version a number refers to
+
+MODA specification 115.11 (WCAG 2.2) applies from 2026-11-30; 110.07 applied
+until 2026-11-29. Reports are judged against 115.11 by default (since
+v0.7.0). `site` JSON carries the totals under `spec_baselines.baselines`
+(`"115.11"`, plus `"local"` for audit items MODA does not publish), and every
+issue has a `spec` field.
+
+- Quote counts from `baselines["115.11"]` and say which version they are.
+- Never fold `baselines["local"]` into a compliance total.
+- `--spec both` adds `baselines["110.07"]` and `switch_impact` (what differs
+  between the versions). Use it when the user asks why numbers moved for a
+  site audited under 110.07. `--spec 110.07` judges against the old version
+  only. Without `--spec both` those two keys are absent / `null` — do not
+  read them.
+
+Dark mode: add `--dark-mode` (needs `--render`) to scan light then dark and
+merge. Dark-only findings are tagged `[深色模式]`. Use it when the site has a
+dark theme — contrast failures often exist only there.
 
 ## Triage
 

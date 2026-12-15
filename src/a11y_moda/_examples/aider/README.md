@@ -22,9 +22,14 @@ pip install 'a11y-moda[scan]'          # if you also want browser-based scan/sit
 - **`read:`** — Aider injects the listed files as context. Reference
   `docs/AI_INTEGRATION.md` (copy from a11y-moda repo) so Aider knows the
   CLI invocation patterns and JSON schema.
-- **`lint-cmd:`** — After Aider edits TSX/JSX/HTML, it runs
-  `a11y-moda lint` on the changed files. Output is fed back to Aider so
-  the next turn can react to issues.
+- **`lint-cmd:`** — After Aider edits TSX/JSX/TS/JS/HTML, it runs
+  `a11y-moda lint` on the changed file. When there is a `fail`, the
+  output is fed back to Aider so the next turn can fix it.
+  - The entries are a list of `"language: command"` strings keyed by
+    Aider's language name (`typescript`, `javascript`, `html`), not by
+    file extension.
+  - `--strict` makes the command exit non-zero on a `fail`. Without it
+    Aider sees exit 0 and ignores the output.
 
 ## Querying rules within Aider chat
 

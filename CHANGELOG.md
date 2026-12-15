@@ -7,6 +7,51 @@ Versioning follows [SemVer](https://semver.org/) — schema may shift before 1.0
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-15
+
+**BREAKING：`--spec` 預設由 `both` 改為 `115.11`。** 規範 115.11 已於 2026-11-30 生效，
+預設報告改成只依現在適用的版本判定。
+
+- 預設報告不再列 115.11 已移除的 4 條舊碼；fail 數可能變少，不代表修好了。
+- JSON 的 `spec_baselines.baselines["110.07"]` 只在 `--spec both` / `--spec 110.07` 出現，
+  `switch_impact` 只在 `--spec both` 有值，其餘是 `null`。新增 `spec_baselines.view`
+  寫明這份報告依哪一版。
+- **遷移：要跟 0.6.x 一樣，加 `--spec both`。** 拿舊版產生的 baseline JSON 做 diff 時，
+  兩邊請用同一個 `--spec`。
+
+### Changed
+
+- `scan` / `site` 的 `--spec` 預設值：`both` → `115.11`（見上方 BREAKING）。
+
+### Added
+
+- `a11y-moda init agents-md` — 把通用 agent 指引寫成 `./AGENTS.md`。這是 Codex、
+  Cursor、Copilot coding agent、Gemini CLI、Aider、Windsurf 等工具共用的指引檔
+  （<https://agents.md/>），一份檔案涵蓋多個工具。檔案已存在時不覆蓋，改提示用
+  `a11y-moda init agents-md --print >> AGENTS.md` 附加在後面。
+- README 加「開發歷程」，連到記錄設計取捨的 30 篇系列文章。
+
+### Fixed
+
+- **Aider 範本的 `lint-cmd` 從未生效。** 原本寫成以副檔名為 key 的對照表，Aider 要的
+  是 `"語言名稱: 指令"` 的清單（`typescript` 涵蓋 .ts 與 .tsx）；而且沒加 `--strict`，
+  有 fail 時仍以 0 結束，Aider 不會讀輸出。兩處都改了。已裝過的請跑
+  `a11y-moda init aider --force`。
+- **報告不再把 110.07 標成「現行」。** 換版日 2026-11-30 過後，報告、README、CLI 說明
+  與 agent 範本仍寫「110.07（現行，至 2026-11-29）」。標籤改成只寫日期的
+  「110.07（適用至 2026-11-29）」，換版日前後讀起來都對。
+- **`--spec 115.11` / `--spec 110.07` 的報告不再印另一版的數字。** 舊碼被過濾掉之後，
+  報告仍列出兩個基準，而且兩行數字相同，110.07 那行其實是錯的。現在只列選定的那一版，
+  並提示加 `--spec both` 可以對照。
+- **`--spec both` 的 110.07 基準多算了 115.11 才新增的檢測碼**，跟 `--spec 110.07` 單獨跑
+  的數字對不起來。現在兩邊一致。
+- agent 範本跟工具實際輸出對齊：沒設定模型的 caveat 以 `LLM_NOT_CONFIGURED` 辨識、
+  錯誤字串改為實際的 `LLM err:`、沒有模型時可跑的規則比例改為約 70%。
+- Cursor / Copilot / 通用 agent 範本補上 115.11 判定基準（`spec_baselines`、`--spec`），
+  原本只寫 WCAG 2.1。五份範本補上 `--dark-mode` 與 ME 規則前綴。
+- README 連到 `docs/AI_INTEGRATION.md` 與範本目錄的連結改為完整網址，PyPI 頁面上
+  不再是壞連結。
+
 ## [0.6.1] — 2026-10-02
 
 ### Added
@@ -1062,7 +1107,8 @@ First public release on PyPI.
 - Pre-1.0: output schema may change. Pin `==0.1.x` in CI.
 - `pip install` does not download Chromium — run `playwright install chromium` before using `--render`.
 
-[Unreleased]: https://github.com/light-design-tw/a11y-moda/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/light-design-tw/a11y-moda/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.7.0
 [0.6.1]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.6.1
 [0.6.0]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.6.0
 [0.5.0]: https://github.com/light-design-tw/a11y-moda/releases/tag/v0.5.0

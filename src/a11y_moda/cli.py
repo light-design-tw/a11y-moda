@@ -167,8 +167,7 @@ def _serialize_scan(scan: ScanReport) -> dict:
     from .report._aggregate import spec_baselines
     return {
         "site_summary": site_summary,
-        # 換版期間「幾條不過」有兩個答案。一次掃描兩個都給，使用者不必為了
-        # 換分母重跑一次全站。
+        # 只含 --spec 選的那一版；--spec both 才有兩版與 switch_impact。
         "spec_baselines": spec_baselines(scan),
         "by_rule": scan.aggregate_by_rule(),
         "pages": pages,
@@ -202,7 +201,7 @@ def main(ctx: click.Context, env_file: str | None) -> None:
     \b
     INTEGRATION (one-line install for AI agents / IDEs)
       init <ide>            install integration template (claude-code,
-                            cursor, copilot, aider, agent)
+                            cursor, copilot, aider, agents-md, agent)
       init --list           show all available IDE integrations
 
     \b
@@ -339,13 +338,14 @@ def _lint_to_markdown(report) -> str:
               help="Match the official MODA tool's reporting for these rule IDs "
                    "(CS2140401C/CS3140801C/CS3140802C) — useful when cross-checking output")
 @click.option("--ignore", multiple=True, help="Rule IDs to skip (repeatable)")
-@click.option("--spec", type=click.Choice(["115.11", "110.07", "both"]), default="both",
+@click.option("--spec", type=click.Choice(["115.11", "110.07", "both"]), default="115.11",
               show_default=True,
               help="Which MODA specification version the report is judged against. "
-                   "Default reports both, so one scan answers 'how am I now' and "
-                   "'how will I be after 2026-11-30'. Scanning is identical either "
-                   "way — this only filters the report, so switching does not need "
-                   "a re-scan.")
+                   "115.11 (default) is the version in force since 2026-11-30. "
+                   "110.07 judges against the previous version. 'both' reports the "
+                   "two baselines side by side and what differs between them — use "
+                   "it to explain why numbers moved for a site audited under 110.07. "
+                   "The rules that run are identical; this only filters the report.")
 @click.option("--freego-only", is_flag=True, default=False,
               help="Only run rules covered by the official MODA tool's machine checks "
                    "(skip extension E rules)")
@@ -443,13 +443,14 @@ def scan(url: str, level: str, render: bool, freego_compat: bool,
 @click.option("--render/--no-render", default=False)
 @click.option("--freego-compat", is_flag=True, default=False)
 @click.option("--ignore", multiple=True)
-@click.option("--spec", type=click.Choice(["115.11", "110.07", "both"]), default="both",
+@click.option("--spec", type=click.Choice(["115.11", "110.07", "both"]), default="115.11",
               show_default=True,
               help="Which MODA specification version the report is judged against. "
-                   "Default reports both, so one scan answers 'how am I now' and "
-                   "'how will I be after 2026-11-30'. Scanning is identical either "
-                   "way — this only filters the report, so switching does not need "
-                   "a re-scan.")
+                   "115.11 (default) is the version in force since 2026-11-30. "
+                   "110.07 judges against the previous version. 'both' reports the "
+                   "two baselines side by side and what differs between them — use "
+                   "it to explain why numbers moved for a site audited under 110.07. "
+                   "The rules that run are identical; this only filters the report.")
 @click.option("--freego-only", is_flag=True, default=False,
               help="Only run rules covered by the official MODA tool's machine checks "
                    "(skip extension E rules)")
@@ -568,6 +569,7 @@ def site(start_url: str, level: str, render: bool, freego_compat: bool,
     if llm:
         print(f"LLM stats: {llm.stats}", file=sys.stderr)
     _filter_by_spec(scan_report.pages, spec)
+    scan_report.spec = spec
     if fail_only:
         for p in scan_report.pages:
             p.issues = [i for i in p.issues if i.status == "fail"]
@@ -881,6 +883,12 @@ _INIT_TARGETS: dict[str, tuple[str, str | None, str]] = {
     "aider":       ("aider/.aider.conf.yml",
                     "./.aider.conf.yml",
                     "file"),
+    # AGENTS.md is the cross-tool instructions file (https://agents.md/):
+    # Codex, Cursor, Copilot's coding agent, Gemini CLI, Aider, Windsurf …
+    # Same content as `agent`, written where those tools look for it.
+    "agents-md":   ("generic-agent/AGENT.md",
+                    "./AGENTS.md",
+                    "file"),
     "agent":       ("generic-agent/AGENT.md",
                     None,
                     "stdout"),
@@ -903,6 +911,10 @@ _INIT_NEXT_STEPS: dict[str, str] = {
     "aider": (
         "  - Run aider in this repo — config auto-loads\n"
         "  - The lint-cmd hook will run a11y-moda lint after each edit"
+    ),
+    "agents-md": (
+        "  - Tools that read AGENTS.md pick it up on their next session\n"
+        "    (Codex, Cursor, Copilot coding agent, Gemini CLI, Windsurf, ...)"
     ),
     "agent": (
         "  - Paste the printed content into your agent's system prompt /\n"
@@ -978,13 +990,14 @@ def init(ide: str | None, list_only: bool, dest: str | None,
          print_only: bool, force: bool) -> None:
     """Install a11y-moda integration template for an IDE / agent.
 
-    Available IDEs: claude-code, cursor, copilot, aider, agent
+    Available IDEs: claude-code, cursor, copilot, aider, agents-md, agent
     Run `a11y-moda init --list` for full path details.
 
     Examples:
       a11y-moda init claude-code
       a11y-moda init cursor
       a11y-moda init aider --force
+      a11y-moda init agents-md
       a11y-moda init agent --print > my-prompt.md
       a11y-moda init copilot --dest /custom/path/instructions.md
     """
@@ -1044,11 +1057,16 @@ def init(ide: str | None, list_only: bool, dest: str | None,
 
     if kind == "file":
         if target.exists() and not force:
-            click.echo(
-                f"ERROR: {target} already exists.\n"
-                f"Use --force to overwrite, or --print to preview.",
-                err=True,
-            )
+            hint = "Use --force to overwrite, or --print to preview."
+            if ide == "agents-md":
+                # An existing AGENTS.md is the user's own project
+                # instructions — offer the append path before the overwrite.
+                hint = (
+                    "To keep it and add a11y-moda's section:\n"
+                    f"  a11y-moda init agents-md --print >> {target}\n"
+                    "Use --force only to replace the whole file."
+                )
+            click.echo(f"ERROR: {target} already exists.\n{hint}", err=True)
             sys.exit(2)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(_read_bundled(bundled_subpath))

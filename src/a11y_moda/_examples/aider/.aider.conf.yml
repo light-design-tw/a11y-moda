@@ -8,12 +8,17 @@ read:
   - docs/AI_INTEGRATION.md     # if you've copied a11y-moda's spec into your repo
   # - .aider/a11y-moda-rules.md  # alternative: a local cheat-sheet you maintain
 
-# After Aider chats, run this lint pass on staged changes (Aider runs it
-# via its `lint-cmd` hook). Fast, no browser, no LLM. Catches MODA
-# accessibility issues introduced by the previous edit.
+# After each edit Aider runs the matching command on the edited file and
+# feeds the output back to the model. Fast, no browser, no LLM.
+#
+# Format notes — both are easy to get wrong and fail silently:
+#   - `lint-cmd` is a LIST of "language: command" strings. The key is Aider's
+#     language name (typescript covers .ts and .tsx; javascript covers .js
+#     and .jsx), not a file extension.
+#   - Aider only reads the output when the command exits non-zero, so
+#     `--strict` is required. `--fail-only` keeps caveat / info out of the
+#     loop — those need a human, not an automatic fix.
 lint-cmd:
-  tsx: a11y-moda lint --level AA --format md
-  jsx: a11y-moda lint --level AA --format md
-  ts:  a11y-moda lint --level AA --format md
-  js:  a11y-moda lint --level AA --format md
-  html: a11y-moda lint --level AA --format md
+  - "typescript: a11y-moda lint --level AA --format md --strict --fail-only"
+  - "javascript: a11y-moda lint --level AA --format md --strict --fail-only"
+  - "html: a11y-moda lint --level AA --format md --strict --fail-only"

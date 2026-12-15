@@ -58,7 +58,7 @@ class TestSpecBaselines:
     def test_both_totals_are_reported(self):
         b = spec_baselines(ScanReport(pages=[_page()]))
         assert b["baselines"]["115.11"]["fail"] == 2   # shared + new
-        assert b["baselines"]["110.07"]["fail"] == 3   # shared + new + retired
+        assert b["baselines"]["110.07"]["fail"] == 2   # shared + retired; not the 115.11-only code
         assert b["baselines"]["local"]["fail"] == 1
 
     def test_local_items_are_excluded_from_both_versions(self):
@@ -71,6 +71,33 @@ class TestSpecBaselines:
         b = spec_baselines(ScanReport(pages=[_page()]))
         assert [r["rule_id"] for r in b["switch_impact"]["retired"]] == ["GN1210101E"]
         assert [r["rule_id"] for r in b["switch_impact"]["added"]] == [_NEW_IN_115]
+
+    @pytest.mark.parametrize("view,fail", [("115.11", 2), ("110.07", 2)])
+    def test_single_view_reports_only_that_version(self, view, fail):
+        """After filtering, the other version's total is not computable from
+        what is left — printing one anyway gave a wrong 110.07 number."""
+        page = copy.deepcopy(_page())
+        _filter_by_spec([page], view)
+        b = spec_baselines(ScanReport(pages=[page], spec=view))
+        assert set(b["baselines"]) == {view, "local"}
+        assert b["baselines"][view]["fail"] == fail
+        assert b["view"] == b["headline"] == view
+        assert b["switch_impact"] is None
+
+    @pytest.mark.parametrize("view", ["115.11", "110.07"])
+    def test_side_by_side_totals_match_the_single_view(self, view):
+        """`--spec both` and `--spec <version>` must agree on a version's total."""
+        both = spec_baselines(ScanReport(pages=[_page()]))["baselines"][view]
+        page = copy.deepcopy(_page())
+        _filter_by_spec([page], view)
+        single = spec_baselines(ScanReport(pages=[page], spec=view))["baselines"][view]
+        assert both == single
+
+    def test_default_spec_is_the_version_in_force(self):
+        from a11y_moda.cli import scan, site
+        for cmd in (scan, site):
+            opt = next(p for p in cmd.params if p.name == "spec")
+            assert opt.default == "115.11"
 
     def test_headline_is_the_version_everyone_converges_to(self):
         assert spec_baselines(ScanReport(pages=[_page()]))["headline"] == "115.11"

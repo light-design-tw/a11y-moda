@@ -4,8 +4,13 @@ Platform-agnostic instructions for any LLM-based coding agent that can
 shell out to `a11y-moda`. Tested patterns: Claude Code, Cursor, Copilot,
 Aider, Cline, Continue, RooCode, custom MCP / OpenAI-tool agents.
 
-Pin this file (or its content) into your agent's system prompt /
-instructions / context.
+Two ways to use it:
+
+- **As `AGENTS.md`** — `a11y-moda init agents-md` writes it to `./AGENTS.md`,
+  the cross-tool instructions file read by Codex, Cursor, GitHub Copilot's
+  coding agent, Gemini CLI, Aider, Windsurf and others.
+- **As a system prompt** — `a11y-moda init agent --print`, then paste the
+  content into your agent's instructions / context setting.
 
 ---
 
@@ -19,7 +24,8 @@ CLI for **Taiwan MODA accessibility audits**. Three subcommands:
 | **Source** | `a11y-moda lint <paths>` | Tree-sitter AST checks on JSX/TSX/JS/HTML — no browser, no LLM, no network |
 | **Rendered** | `a11y-moda scan <URL>` / `site <URL>` | Playwright + DOM probes, optional LLM judgement |
 
-All three share the same `rule_id` namespace (HM/GN/CS/AR/FA/SC).
+All three share the same `rule_id` namespace (HM/GN/CS/AR/FA/SC/ME), mapped
+to WCAG 2.1 / 2.2 (MODA specification 115.11).
 
 Authoritative spec: <https://github.com/light-design-tw/a11y-moda/blob/main/docs/AI_INTEGRATION.md>
 
@@ -128,6 +134,28 @@ a11y-moda site <URL> --level AA --max-pages 30 --render --render-crawl --format 
 
 Always parse JSON. Never rely on exit code (CLI exits 0 even with
 issues); read `summary.fail` from the JSON.
+
+---
+
+## Which specification version a number refers to
+
+MODA specification 115.11 (WCAG 2.2) applies from 2026-11-30; 110.07 applied
+until 2026-11-29. Reports are judged against 115.11 by default (since
+v0.7.0). `site` JSON carries the totals under `spec_baselines.baselines`
+(`"115.11"`, plus `"local"` for audit items MODA does not publish), and every
+issue has a `spec` field.
+
+- Quote counts from `baselines["115.11"]` and say which version they are.
+- Never fold `baselines["local"]` into a compliance total.
+- `--spec both` adds `baselines["110.07"]` and `switch_impact` (what differs
+  between the versions). Use it when the user asks why numbers moved for a
+  site audited under 110.07. `--spec 110.07` judges against the old version
+  only. Without `--spec both` those two keys are absent / `null` — do not
+  read them.
+
+Dark mode: add `--dark-mode` (needs `--render`) to scan light then dark and
+merge. Dark-only findings are tagged `[深色模式]`. Use it when the site has a
+dark theme — contrast failures often exist only there.
 
 ---
 

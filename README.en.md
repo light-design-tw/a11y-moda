@@ -1,5 +1,13 @@
 # a11y-moda
 
+> ⚠️ **`--spec` defaults to `115.11` since v0.7.0 (it was `both`).** Specification
+> 115.11 has been in force since 2026-11-30, so a default report is judged
+> against it only: codes that only 110.07 published are no longer listed, and
+> the JSON has no `spec_baselines.baselines["110.07"]` or `switch_impact`.
+> **Pass `--spec both` for the 0.6.x behaviour.** Diffing against a baseline
+> JSON from an older version will show fewer findings — nothing was fixed.
+> See the [CHANGELOG](./CHANGELOG.md).
+
 > ⚠️ **Rule id changes in v0.6.0.** `HM1130103C_1` → `HM1130103C` (`<optgroup>`
 > grouping) and `HM1130103C` → `HM1130105C` (`<fieldset>` / `<legend>`, the two
 > halves merged). If you filter reports by `rule_id`, **an unchanged filter will
@@ -32,42 +40,63 @@
 - [License](#license)
 
 
-### Judgement baseline (the 115.11 changeover)
+### Judgement baseline (115.11 and 110.07)
 
 MODA's *Website Accessibility Specification* 115.11 applies from **2026-11-30**,
-replacing 110.07. During the changeover "how many did I fail" has two answers,
-so every report carries **both baselines**, plus what the switch changes:
+replacing 110.07. The two publish different code tables, so "how many did I
+fail" depends on the version.
+
+**Reports are judged against 115.11 by default** (since v0.7.0; 0.6.x
+reported both):
+
+```
+判定基準
+  115.11 (from 2026-11-30)   15 fail · 27 info · 6 caveat  (16 codes)
+```
+
+For a site that was audited under 110.07 and wants to know why its numbers
+moved, `--spec both` puts the two versions side by side and lists what
+differs:
 
 ```
 判定基準
   115.11 (from 2026-11-30)  (primary)   15 fail · 27 info · 6 caveat  (16 codes)
-  110.07 (current, to 2026-11-29)       18 fail · 27 info · 6 caveat  (17 codes)
+  110.07 (applied to 2026-11-29)        18 fail · 27 info · 6 caveat  (17 codes)
 
 換版影響
   No longer applicable from 2026-11-30: GN1210101E ×3
 ```
 
-For a single-version report (a certification submission, say), use `--spec`:
-
 ```bash
-a11y-moda site <URL> --spec 115.11   # only codes 115.11 publishes
-a11y-moda site <URL> --spec 110.07   # current version; drops what 115.11 added
-a11y-moda site <URL>                 # default: both
+a11y-moda site <URL>                 # default 115.11: only codes 115.11 publishes
+a11y-moda site <URL> --spec both     # both versions, plus what differs
+a11y-moda site <URL> --spec 110.07   # previous version; drops what 115.11 added
 ```
 
-**Scanning is identical either way — `--spec` filters the report only**, so
-switching baselines never needs a re-scan.
+**The rules that run are the same under every value — `--spec` only decides
+what the report lists.**
+
+Upgrading from 0.6.x:
+
+- A default report no longer lists the 4 codes 115.11 retired, so the fail
+  count can drop. Nothing was fixed.
+- `spec_baselines.baselines["110.07"]` and `switch_impact` exist only with
+  `--spec both`. By default the first is absent and the second is `null`; a
+  script that reads them needs `--spec both`.
+- When diffing against a baseline JSON from 0.6.x, use the same `--spec` on
+  both sides.
 
 | Category | Rules | Counted toward |
 |---|---|---|
 | Published by 115.11 | 135 | 115.11; those shared with 110.07 count there too |
-| Published by 110.07, retired by 115.11 | 4 | 110.07 only |
+| Published by 110.07, retired by 115.11 | 4 | 110.07 only (listed with `--spec both` or `--spec 110.07`) |
 | Local audit items (not MODA codes) | 6 | **Neither** — reported separately |
 
 Local items (`H309204`, `MT309203`, …) stay out of the compliance totals on
 purpose: mixing them in makes the number impossible to reconcile against the
 specification. Every JSON issue carries a `spec` field, and `spec_baselines`
-sits alongside `site_summary`.
+sits alongside `site_summary` (its `view` field names the version the report
+was judged against).
 
 ## Why
 
@@ -265,15 +294,16 @@ a11y-moda init claude-code        # → ~/.claude/skills/a11y-moda/
 a11y-moda init cursor             # → ./.cursorrules
 a11y-moda init copilot            # → ./.github/copilot-instructions.md
 a11y-moda init aider              # → ./.aider.conf.yml
+a11y-moda init agents-md          # → ./AGENTS.md (shared by Codex / Cursor / Copilot agent / Gemini CLI …)
 a11y-moda init agent              # → stdout (paste into your agent system prompt)
 a11y-moda init --list             # list all available IDE / agent integrations
 a11y-moda init <ide> --print      # preview without writing
 a11y-moda init <ide> --force      # overwrite existing file
 ```
 
-- [`docs/AI_INTEGRATION.md`](./docs/AI_INTEGRATION.md) — platform-agnostic guide (any CLI-capable LLM agent). Includes JSON schema, flag decision tree, per-IDE templates.
+- [`docs/AI_INTEGRATION.md`](https://github.com/light-design-tw/a11y-moda/blob/main/docs/AI_INTEGRATION.md) — platform-agnostic guide (any CLI-capable LLM agent). Includes JSON schema, flag decision tree, per-IDE templates.
 - [`docs/PLAYBOOK.md`](https://github.com/light-design-tw/a11y-moda/blob/main/docs/PLAYBOOK.md) (Traditional Chinese) — the method for people: pick a checkable problem, write the criteria, prepare test cases, then verify and hand over, starting from one domain rule.
-- [`src/a11y_moda/_examples/`](./src/a11y_moda/_examples/) — 5 bundled integration templates (claude-code-skill / cursor / copilot / aider / generic-agent). Auto-distributed by `a11y-moda init`.
+- [`src/a11y_moda/_examples/`](https://github.com/light-design-tw/a11y-moda/tree/main/src/a11y_moda/_examples) — 5 bundled integration templates (claude-code-skill / cursor / copilot / aider / generic-agent). Auto-distributed by `a11y-moda init`; generic-agent backs both `init agents-md` and `init agent`.
 
 > The Claude Code skill `description` was rewritten in v0.3.2 — trigger accuracy measured 90% in a 90-prompt cold-start benchmark (vs 53% in v0.3.1). Existing installs upgrade with `a11y-moda init claude-code --force`.
 

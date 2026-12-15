@@ -100,7 +100,7 @@ _HTML_TEMPLATE = """<!doctype html>
 </div>
 
 <h2>判定基準</h2>
-<p class="small">MODA 規範換版期間，「幾條不過」有兩個答案。本報告一次給兩個基準；
+<p class="small">MODA 規範 115.11（2026-11-30 起適用）與 110.07 的檢測碼表不同，「幾條不過」要看依哪一版。
 自訂稽核項不計入任一基準，因為它們不是 MODA 公布的檢測碼。</p>
 <table>
   <thead><tr><th>基準</th><th>結果</th></tr></thead>

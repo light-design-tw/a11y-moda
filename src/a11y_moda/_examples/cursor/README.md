@@ -3,6 +3,9 @@
 [Cursor](https://cursor.sh/) auto-loads `.cursorrules` from the repo
 root as part of every chat / inline-edit context.
 
+Cursor also reads `AGENTS.md`. If your repo already uses one for several
+tools, `a11y-moda init agents-md` installs the same guidance there instead.
+
 ## Setup
 
 1. Copy `.cursorrules` from this directory to your repo root.

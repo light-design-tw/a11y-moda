@@ -74,12 +74,13 @@ def aggregate_by_url(scan: ScanReport) -> list[dict]:
 
 
 # ── 判定基準（spec baselines）────────────────────────────────────────
-# MODA 換版期間，「幾條不過」有兩個答案：依現行的 110.07 算一個，依
-# 2026-11-30 起適用的 115.11 算另一個。報告同時給兩個，一次掃描就答完
-# 「我現在怎樣」跟「換版之後會怎樣」。
+# 110.07 跟 115.11 的檢測碼表不同，「幾條不過」有兩個答案：依適用至
+# 2026-11-29 的 110.07 算一個，依 2026-11-30 起適用的 115.11 算另一個。
+# `--spec both` 時報告同時給兩個；預設只給 115.11。
 #
 # 刻意不看今天是幾號。若行為隨日曆改變，同一份輸入會在不同日子產生不同
-# 報告，CI 就無法對帳。兩個基準永遠都算，主從由渲染層決定。
+# 報告，CI 就無法對帳。給哪幾個基準只由 `--spec` 決定。標籤也只寫日期、
+# 不寫「現行」，這樣換版日前後讀起來都對。
 
 _SPEC_CURRENT = "115.11"
 _SPEC_LEGACY = "110.07"
@@ -87,7 +88,7 @@ _SPEC_LOCAL = "local"
 
 SPEC_LABELS = {
     _SPEC_CURRENT: "115.11（2026-11-30 起適用）",
-    _SPEC_LEGACY: "110.07（現行，至 2026-11-29）",
+    _SPEC_LEGACY: "110.07（適用至 2026-11-29）",
     _SPEC_LOCAL: "自訂稽核項（非 MODA 公布碼表）",
 }
 
@@ -109,6 +110,7 @@ def spec_baselines(scan: ScanReport) -> dict:
     and counted toward neither — mixing them into a compliance total makes the
     number impossible to reconcile against the specification.
     """
+    view = getattr(scan, "spec", "both")
     all_issues = [i for p in scan.pages for i in p.issues]
     by_spec: dict[str, list] = {_SPEC_CURRENT: [], _SPEC_LEGACY: [], _SPEC_LOCAL: []}
     for i in all_issues:
@@ -124,21 +126,42 @@ def spec_baselines(scan: ScanReport) -> dict:
                 out[i.rule_id] = out.get(i.rule_id, 0) + 1
         return [{"rule_id": r, "count": n} for r, n in sorted(out.items(), key=lambda kv: (-kv[1], kv[0]))]
 
+    if view != "both":
+        # The pages were already filtered to one version, so the other
+        # version's total cannot be computed from them. Leave it out rather
+        # than print a number that only looks like a 110.07 / 115.11 count.
+        kept = current + retired
+        return {
+            "view": view,
+            "headline": view,
+            "switch_date": "2026-11-30",
+            "baselines": {
+                view: {"label": SPEC_LABELS[view], **_counts(kept)},
+                _SPEC_LOCAL: {"label": SPEC_LABELS[_SPEC_LOCAL], **_counts(by_spec[_SPEC_LOCAL])},
+            },
+            "switch_impact": None,
+        }
+
+    new_ids = _new_in_115(scan)
+    shared = [i for i in current if i.rule_id not in new_ids]
+
     return {
+        "view": "both",
         "headline": _SPEC_CURRENT,
         "switch_date": "2026-11-30",
         "baselines": {
             # 115.11 基準：只算它公布的碼
             _SPEC_CURRENT: {"label": SPEC_LABELS[_SPEC_CURRENT], **_counts(current)},
-            # 110.07 基準：現行版還在的碼 = 兩版共通 + 115.11 移除的那些
-            _SPEC_LEGACY: {"label": SPEC_LABELS[_SPEC_LEGACY], **_counts(current + retired)},
+            # 110.07 基準 = 兩版共通 + 115.11 移除的那些；115.11 才新增的不算，
+            # 這樣跟 `--spec 110.07` 單獨跑出來的數字一致。
+            _SPEC_LEGACY: {"label": SPEC_LABELS[_SPEC_LEGACY], **_counts(shared + retired)},
             _SPEC_LOCAL: {"label": SPEC_LABELS[_SPEC_LOCAL], **_counts(by_spec[_SPEC_LOCAL])},
         },
         "switch_impact": {
             # 11/30 起這些碼不存在，這些項目會從報告消失
             "retired": _rule_tally(retired),
             # 115.11 才有的碼；110.07 基準下不算
-            "added": _rule_tally([i for i in current if i.rule_id in _new_in_115(scan)]),
+            "added": _rule_tally([i for i in current if i.rule_id in new_ids]),
         },
     }
 

@@ -9,6 +9,7 @@ a11y-moda init claude-code        # → ~/.claude/skills/a11y-moda/
 a11y-moda init cursor             # → ./.cursorrules
 a11y-moda init copilot            # → ./.github/copilot-instructions.md
 a11y-moda init aider              # → ./.aider.conf.yml
+a11y-moda init agents-md          # → ./AGENTS.md (Codex, Cursor, Copilot agent, Gemini CLI, …)
 a11y-moda init agent              # → stdout (paste into agent system prompt)
 ```
 
@@ -20,7 +21,8 @@ Manual browse / copy if needed:
 | [`cursor/`](./cursor/) | [Cursor](https://cursor.sh/) | `<repo-root>/.cursorrules` |
 | [`copilot/`](./copilot/) | [GitHub Copilot Chat](https://github.com/features/copilot) | `<repo-root>/.github/copilot-instructions.md` |
 | [`aider/`](./aider/) | [Aider](https://aider.chat/) | `<repo-root>/.aider.conf.yml` |
-| [`generic-agent/`](./generic-agent/) | Any LLM-based coding agent (Cline, Continue, RooCode, custom) | stdout (paste into agent system prompt) |
+| [`generic-agent/`](./generic-agent/) | Tools that read [`AGENTS.md`](https://agents.md/) (Codex, Cursor, Copilot coding agent, Gemini CLI, Windsurf, …) | `<repo-root>/AGENTS.md` via `init agents-md` |
+| [`generic-agent/`](./generic-agent/) | Any other LLM-based coding agent (Cline, Continue, RooCode, custom) | stdout via `init agent` (paste into agent system prompt) |
 
 All examples share one architectural pattern (since v0.3.0):
 
@@ -60,9 +62,9 @@ by default; `scan` / `site` paths gracefully degrade to "please install
 
 If you've integrated `a11y-moda` with a tool not listed above (Codex, Continue, RooCode, Copilot Workspace, custom agent…), PRs welcome:
 
-1. Create `examples/<tool-name>/`
+1. Create `src/a11y_moda/_examples/<tool-name>/`
 2. Include a `README.md` with install steps + usage
 3. Reference [`docs/AI_INTEGRATION.md`](../docs/AI_INTEGRATION.md) as the authoritative spec — examples should not re-invent the JSON schema or triage rules
 4. Add a row to the table above
 
-Examples are **not** part of the published Python package (won't ship with `pip install a11y-moda`). They live in the repo for discoverability only.
+Examples ship inside the published Python package (since v0.3.1) and are installed with `a11y-moda init <ide>`.

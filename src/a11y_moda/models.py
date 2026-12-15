@@ -55,6 +55,10 @@ class PageReport:
 @dataclass
 class ScanReport:
     pages: list[PageReport] = field(default_factory=list)
+    # Which specification view the pages were filtered to (`--spec`). The
+    # report layer needs it: once 110.07-only codes are filtered out, a 110.07
+    # total computed from what is left would be a wrong number.
+    spec: str = "both"
 
     def add(self, p: PageReport) -> None:
         self.pages.append(p)

@@ -54,7 +54,7 @@ def test_rules_help_runs():
 def test_init_list_shows_all_ides():
     r = run_cli("init", "--list")
     out = r.stdout
-    for ide in ("claude-code", "cursor", "copilot", "aider", "agent"):
+    for ide in ("claude-code", "cursor", "copilot", "aider", "agents-md", "agent"):
         assert ide in out, f"init --list missing: {ide}"
 
 
@@ -88,6 +88,32 @@ def test_init_cursor_dotfile_bundled(tmp_path: Path):
     run_cli("init", "cursor", "--dest", str(dest))
     assert dest.exists(), "init cursor didn't write .cursorrules — dotfile bundling broken"
     assert len(dest.read_text(encoding="utf-8")) > 100
+
+
+def test_init_agents_md_writes_then_refuses_overwrite(tmp_path: Path):
+    """AGENTS.md is the user's own project file — never clobber it silently."""
+    dest = tmp_path / "AGENTS.md"
+    run_cli("init", "agents-md", "--dest", str(dest))
+    assert "a11y-moda" in dest.read_text(encoding="utf-8")
+    dest.write_text("# my project rules\n", encoding="utf-8")
+    r = run_cli("init", "agents-md", "--dest", str(dest), check=False)
+    assert r.returncode != 0, "init agents-md overwrote an existing AGENTS.md"
+    assert "--print >>" in r.stderr, "no append hint for an existing AGENTS.md"
+    assert dest.read_text(encoding="utf-8") == "# my project rules\n"
+
+
+def test_aider_lint_cmd_is_a_list_aider_can_parse():
+    """Aider wants `- "language: cmd"` strings and only reads output on a
+    non-zero exit. A mapping, an extension key or a missing --strict all
+    fail without any error, so pin the shape here."""
+    import re
+    r = run_cli("init", "aider", "--print")
+    entries = re.findall(r'^  - "([a-z]+): (.+)"$', r.stdout, re.M)
+    assert entries, "lint-cmd is not a YAML list of \"language: command\" strings"
+    langs = {lang for lang, _ in entries}
+    assert langs == {"typescript", "javascript", "html"}, langs
+    for _, cmd in entries:
+        assert "--strict" in cmd, f"aider ignores exit-0 output: {cmd}"
 
 
 def test_init_agent_prints_to_stdout():

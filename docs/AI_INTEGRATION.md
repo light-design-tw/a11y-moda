@@ -8,7 +8,7 @@
 
 ## 1. Purpose
 
-`a11y-moda` is a **CLI** that audits a rendered web page (or a whole site) against MODA's published WCAG rule codes (HM/GN/CS/AR/FA/SC) and emits structured findings. It is designed to be **scripted**, not interactively driven. Every command emits stable JSON; every issue carries a stable `rule_id` and WCAG `guideline` reference.
+`a11y-moda` is a **CLI** that audits a rendered web page (or a whole site) against MODA's published WCAG rule codes (HM/GN/CS/AR/FA/SC/ME) and emits structured findings. It is designed to be **scripted**, not interactively driven. Every command emits stable JSON; every issue carries a stable `rule_id` and WCAG `guideline` reference.
 
 ### What `a11y-moda` is good at (use it)
 
@@ -308,6 +308,17 @@ When env vars (or per-call flags) ARE set, LLM rules run automatically; results 
 
 ---
 
+### 4.8 Dark mode
+
+| Situation | Flag |
+|---|---|
+| Site has a dark theme, or the user mentions 深色模式 / dark mode | `--dark-mode` (requires `--render`) |
+
+The scan runs twice — light, then `prefers-color-scheme: dark` — and merges
+the findings. Issues that only exist in the dark variant are tagged
+`[深色模式]` in `message`. It doubles the scan time, so leave it off unless
+the site actually ships a dark theme.
+
 ## 5. Output schema (JSON, stable contract)
 
 ### `scan` (single page)
@@ -401,7 +412,7 @@ Lint adds two fields not present in `scan` output: `line` and `col` (1-based). I
 | Field | Type | Notes |
 |---|---|---|
 | `rule_id` | string | MODA code (e.g. `HM1110100C`, `GN2240600E`). `C` suffix = machine check, `E` suffix = extension/human-judgement, no suffix = guideline-level |
-| `guideline` | string | WCAG 2.1 SC number (e.g. `1.1.1`, `2.4.6`) |
+| `guideline` | string | WCAG SC number, 2.1 or 2.2 (e.g. `1.1.1`, `2.4.6`, `2.5.8`) |
 | `level` | int | `1`=A, `2`=AA, `3`=AAA |
 | `desc` | string | One-line rule description |
 | `message` | string | Human-readable finding (zh-TW). For third-party violations, prefixed with `[third-party: <origin>] ` |
@@ -571,7 +582,8 @@ a11y-moda init claude-code        # install Claude Code skill
 a11y-moda init cursor             # install Cursor .cursorrules
 a11y-moda init copilot            # install Copilot instructions
 a11y-moda init aider              # install Aider config
-a11y-moda init agent              # print AGENT.md to stdout (paste into agent prompt)
+a11y-moda init agents-md          # write ./AGENTS.md (Codex, Cursor, Copilot agent, Gemini CLI, …)
+a11y-moda init agent              # print the same content to stdout (paste into agent prompt)
 
 a11y-moda init <ide> --print      # preview content (don't write)
 a11y-moda init <ide> --dest PATH  # custom install path
@@ -584,7 +596,8 @@ a11y-moda init <ide> --force      # overwrite existing
 | Cursor | [`src/a11y_moda/_examples/cursor/`](../src/a11y_moda/_examples/cursor/) | `<repo-root>/.cursorrules` |
 | GitHub Copilot Chat | [`src/a11y_moda/_examples/copilot/`](../src/a11y_moda/_examples/copilot/) | `<repo-root>/.github/copilot-instructions.md` |
 | Aider | [`src/a11y_moda/_examples/aider/`](../src/a11y_moda/_examples/aider/) | `<repo-root>/.aider.conf.yml` |
-| Generic LLM agent (Cline, Continue, RooCode, custom) | [`src/a11y_moda/_examples/generic-agent/`](../src/a11y_moda/_examples/generic-agent/) | stdout (paste into agent system prompt) |
+| Tools that read [`AGENTS.md`](https://agents.md/) (Codex, Cursor, Copilot coding agent, Gemini CLI, Windsurf, …) | [`src/a11y_moda/_examples/generic-agent/`](../src/a11y_moda/_examples/generic-agent/) | `<repo-root>/AGENTS.md` via `init agents-md` |
+| Generic LLM agent (Cline, Continue, RooCode, custom) | [`src/a11y_moda/_examples/generic-agent/`](../src/a11y_moda/_examples/generic-agent/) | stdout via `init agent` (paste into agent system prompt) |
 
 ### 11.1 Claude Code (Skill)
 
@@ -630,13 +643,14 @@ or 無障礙檢查, use the `a11y-moda` CLI:
 
 5. NEVER add --probe-modals on production URLs (triggers booking / billing / analytics).
 
-6. Do NOT suggest editing JSX for issues. a11y-moda audits rendered DOM;
-   for source-level lint use `eslint-plugin-jsx-a11y` (different tool).
+6. For source-level issues run `a11y-moda lint <paths>` first — it is faster
+   than `scan` and reports the same MODA rule_id. `eslint-plugin-jsx-a11y`
+   complements it but has no MODA mapping.
 ```
 
 ### 11.3 Aider
 
-**Recommended (since v0.3.1)**: `a11y-moda init aider` — one-line install to `./.aider.conf.yml`. Includes `lint-cmd:` hook so Aider auto-lints after each edit. Browse source: [`src/a11y_moda/_examples/aider/`](../src/a11y_moda/_examples/aider/).
+**Recommended (since v0.3.1)**: `a11y-moda init aider` — one-line install to `./.aider.conf.yml`. Includes `lint-cmd:` hook so Aider auto-lints after each edit (a list of `"language: command"` strings; `--strict` is required so a `fail` exits non-zero and Aider reads the output). Browse source: [`src/a11y_moda/_examples/aider/`](../src/a11y_moda/_examples/aider/).
 
 Inline minimal version (older / custom):
 
@@ -727,7 +741,7 @@ For full reference: https://github.com/light-design-tw/a11y-moda/blob/main/docs/
 
 ### 11.5 Generic LLM agent (Cline, Continue, RooCode, custom)
 
-**Recommended (since v0.3.1)**: `a11y-moda init agent` prints the AGENT.md content to stdout — pipe / paste into your agent's system prompt / instructions. Covers pre-write rule lookup, lint/scan/site invocation, triage, and anti-patterns in one platform-agnostic doc. Browse source: [`src/a11y_moda/_examples/generic-agent/`](../src/a11y_moda/_examples/generic-agent/).
+**Recommended**: if your tool reads [`AGENTS.md`](https://agents.md/), run `a11y-moda init agents-md` — it writes the guidance to `./AGENTS.md`. If that file already exists, append instead: `a11y-moda init agents-md --print >> AGENTS.md`. Otherwise `a11y-moda init agent` (since v0.3.1) prints the same content to stdout — pipe / paste into your agent's system prompt / instructions. Covers pre-write rule lookup, lint/scan/site invocation, triage, and anti-patterns in one platform-agnostic doc. Browse source: [`src/a11y_moda/_examples/generic-agent/`](../src/a11y_moda/_examples/generic-agent/).
 
 ### 11.6 Plain shell
 
@@ -808,24 +822,47 @@ https://github.com/light-design-tw/a11y-moda/issues
 Include: the prompt that produced the wrong invocation, the JSON output if any, and the expected behavior.
 
 
-## Judgement baseline (115.11 changeover)
+## Judgement baseline (115.11 and 110.07)
 
-MODA specification 115.11 applies from 2026-11-30 and replaces 110.07. Reports
-carry both baselines so one scan answers both "how am I now" and "how will I be
-after the switch".
+MODA specification 115.11 applies from 2026-11-30 and replaces 110.07, which
+applied until 2026-11-29. The two publish different code tables, so a count
+only means something together with its version.
+
+**Since v0.7.0 `--spec` defaults to `115.11`** (it was `both`). A default
+report is judged against the version in force:
 
 ```
-site_summary            overall counts, all codes
+site_summary            overall counts of what the report lists
 spec_baselines
-  baselines["115.11"]   codes 115.11 publishes            (primary)
-  baselines["110.07"]   current version, until 2026-11-29
+  view                  "115.11" (default) | "110.07" | "both"
+  baselines["115.11"]   codes 115.11 publishes
   baselines["local"]    our own audit items, in neither version's total
-  switch_impact.retired codes that stop existing on 2026-11-30
-  switch_impact.added   codes that start applying on 2026-11-30
+  switch_impact         null
 ```
+
+`--spec both` reports the two versions side by side:
+
+```
+spec_baselines
+  view                  "both"
+  baselines["115.11"]   codes 115.11 publishes            (primary)
+  baselines["110.07"]   previous version, applied until 2026-11-29
+  baselines["local"]    our own audit items, in neither version's total
+  switch_impact.retired codes 110.07 had that 115.11 dropped
+  switch_impact.added   codes 115.11 added
+```
+
+`--spec 110.07` judges against the previous version only; `baselines` then
+holds `"110.07"` and `"local"`.
 
 Every issue carries a `spec` field: `115.11`, `110.07` or `local`.
 
-When quoting a number, name the baseline it came from. `--spec 115.11` /
-`--spec 110.07` narrow the report to one version; scanning is unchanged, so
-switching does not require a re-scan.
+When quoting a number, name the version it came from. Read
+`baselines["110.07"]` and `switch_impact` only when `view` is `"both"` —
+otherwise the key is absent and `switch_impact` is `null`. The rules that run
+are the same under every `--spec` value; the flag filters the report.
+
+Migrating from 0.6.x: a script that read `baselines["110.07"]` or
+`switch_impact.*` from a default run must add `--spec both`. Counts in
+`site_summary` and `by_rule` drop by the codes 115.11 retired — nothing was
+fixed, they are no longer listed.
